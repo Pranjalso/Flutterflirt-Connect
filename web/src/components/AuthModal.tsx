@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, ArrowRight, ShieldCheck, Mail, Lock, User as UserIcon } from 'lucide-react';
+import { Terminal, ArrowRight, ShieldCheck, Mail, Lock, User as UserIcon } from 'lucide-react';
 import { apiRequest } from '../api';
 import { User } from '../types';
 
@@ -52,7 +52,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
         {/* Top Header Card */}
         <div className="relative px-8 pt-8 pb-6 bg-gradient-to-br from-indigo-900 via-slate-900 to-[#0B0F19] text-white">
           <div className="inline-flex items-center gap-2 px-3 py-1 mb-4 text-xs font-semibold tracking-wide text-indigo-300 rounded-full bg-indigo-500/10 border border-indigo-500/20">
-            <Sparkles className="w-3.5 h-3.5" />
+            <Terminal className="w-3.5 h-3.5" />
             <span>Next-Gen Team Workspace</span>
           </div>
           <h2 className="text-2xl font-bold tracking-tight">FlutterFlirt Connect</h2>

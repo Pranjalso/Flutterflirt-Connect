@@ -10,7 +10,7 @@ import {
   Layers,
   AtSign,
   MessageSquare,
-  Sparkles
+  Zap
 } from 'lucide-react';
 import { Channel, User, Workspace } from '../types';
 
@@ -70,7 +70,7 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = ({
 
       <div className="pt-2">
         <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-          <Sparkles className="w-4 h-4" />
+          <Zap className="w-4 h-4" />
         </div>
       </div>
     </div>

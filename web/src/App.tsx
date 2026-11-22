@@ -62,9 +62,13 @@ export const App: React.FC = () => {
     apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me')
       .then((res) => {
         setUser(res.user);
-        setWorkspaces(res.workspaces);
-        if (res.workspaces.length > 0 && !currentWorkspace) {
-          setCurrentWorkspace(res.workspaces[0]);
+        setWorkspaces(res.workspaces || []);
+        if (res.workspaces && res.workspaces.length > 0) {
+          setCurrentWorkspace((prev) => {
+            if (!prev) return res.workspaces[0];
+            const exists = res.workspaces.find((w) => w.id === prev.id);
+            return exists || res.workspaces[0];
+          });
         }
       })
       .catch((err) => {
@@ -77,13 +81,20 @@ export const App: React.FC = () => {
 
   // Load channels when current workspace changes
   useEffect(() => {
-    if (!currentWorkspace) return;
+    if (!currentWorkspace) {
+      setChannels([]);
+      setSelectedChannel(null);
+      return;
+    }
     apiRequest<Channel[]>(`/workspaces/${currentWorkspace.id}/channels`)
       .then((data) => {
-        setChannels(data);
-        if (data.length > 0) {
-          setSelectedChannel(data[0]);
-        }
+        const channelList = Array.isArray(data) ? data : [];
+        setChannels(channelList);
+        setSelectedChannel((prev) => {
+          if (!prev) return channelList[0] || null;
+          const match = channelList.find((c) => c.id === prev.id);
+          return match || channelList[0] || null;
+        });
       })
       .catch((err) => console.error(err));
   }, [currentWorkspace?.id]);
@@ -380,6 +391,10 @@ export const App: React.FC = () => {
             setUser(u);
             setToken(t);
             setShowAuthModal(false);
+            apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me').then((res) => {
+              setWorkspaces(res.workspaces || []);
+              if (res.workspaces?.length) setCurrentWorkspace(res.workspaces[0]);
+            });
           }}
         />
       )}
