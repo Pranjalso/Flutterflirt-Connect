@@ -125,9 +125,9 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!token) return;
 
-    const socket = io({
+    const socket = io('http://localhost:4000', {
       auth: { token },
-      transports: ['websocket'],
+      transports: ['websocket', 'polling'],
     });
     socketRef.current = socket;
 
