@@ -25,6 +25,7 @@ export const App: React.FC = () => {
   const [threadMessage, setThreadMessage] = useState<Message | null>(null);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [onlineCount, setOnlineCount] = useState<number>(1);
+  const [usersMap, setUsersMap] = useState<Record<string, string>>({});
 
   // Modals
   const [showAuthModal, setShowAuthModal] = useState<boolean>(!token);
@@ -79,7 +80,7 @@ export const App: React.FC = () => {
       });
   }, [token]);
 
-  // Load channels when current workspace changes
+  // Load channels & members when current workspace changes
   useEffect(() => {
     if (!currentWorkspace) {
       setChannels([]);
@@ -95,6 +96,20 @@ export const App: React.FC = () => {
           const match = channelList.find((c) => c.id === prev.id);
           return match || channelList[0] || null;
         });
+      })
+      .catch((err) => console.error(err));
+
+    apiRequest<User[]>(`/workspaces/${currentWorkspace.id}/members`)
+      .then((members) => {
+        if (Array.isArray(members)) {
+          const map: Record<string, string> = {};
+          members.forEach((m) => {
+            map[m.id.toLowerCase()] = m.full_name || m.display_name || m.email;
+          });
+          setUsersMap(map);
+          const online = members.filter((m) => m.presence === 'active').length;
+          setOnlineCount(online || 1);
+        }
       })
       .catch((err) => console.error(err));
   }, [currentWorkspace?.id]);
@@ -337,6 +352,7 @@ export const App: React.FC = () => {
                     key={m.id}
                     message={m}
                     currentUser={user}
+                    usersMap={usersMap}
                     onOpenThread={(msg) => setThreadMessage(msg)}
                     onAddReaction={handleAddReaction}
                     onRemoveReaction={handleRemoveReaction}
@@ -375,6 +391,7 @@ export const App: React.FC = () => {
         <ThreadPanel
           parentMessage={threadMessage}
           currentUser={user}
+          usersMap={usersMap}
           onClose={() => setThreadMessage(null)}
           onAddReaction={handleAddReaction}
           onRemoveReaction={handleRemoveReaction}

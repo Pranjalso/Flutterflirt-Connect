@@ -15,6 +15,7 @@ import { Message, User } from '../types';
 interface MessageItemProps {
   message: Message;
   currentUser: User | null;
+  usersMap?: Record<string, string>; // userId -> full_name
   onOpenThread: (message: Message) => void;
   onAddReaction: (messageId: string, emoji: string) => void;
   onRemoveReaction: (messageId: string, emoji: string) => void;
@@ -28,6 +29,7 @@ const COMMON_EMOJIS = ['👍', '❤️', '🔥', '🎉', '🚀', '👀'];
 export const MessageItem: React.FC<MessageItemProps> = ({
   message,
   currentUser,
+  usersMap = {},
   onOpenThread,
   onAddReaction,
   onRemoveReaction,
@@ -53,6 +55,42 @@ export const MessageItem: React.FC<MessageItemProps> = ({
     hour: '2-digit',
     minute: '2-digit',
   });
+
+  // Render message body with Slack-style mention pill replacement
+  const renderMessageBody = (body: string) => {
+    const mentionRegex = /<@([0-9a-f-]{36})>/gi;
+    const parts = [];
+    let lastIndex = 0;
+    let match;
+
+    while ((match = mentionRegex.exec(body)) !== null) {
+      const start = match.index;
+      const end = mentionRegex.lastIndex;
+      const userId = match[1].toLowerCase();
+
+      if (start > lastIndex) {
+        parts.push(body.slice(lastIndex, start));
+      }
+
+      const name = usersMap[userId] || 'teammate';
+      parts.push(
+        <span
+          key={`${userId}-${start}`}
+          className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-indigo-100 text-indigo-700 font-semibold text-xs border border-indigo-200/80"
+        >
+          @{name}
+        </span>
+      );
+
+      lastIndex = end;
+    }
+
+    if (lastIndex < body.length) {
+      parts.push(body.slice(lastIndex));
+    }
+
+    return parts.length > 0 ? parts : body;
+  };
 
   return (
     <div className="group relative flex gap-3.5 px-6 py-2.5 hover:bg-white transition-all rounded-xl mx-2 my-0.5 border border-transparent hover:border-slate-200/80 hover:shadow-sm">
@@ -112,7 +150,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
           </div>
         ) : (
           <div className="text-sm text-slate-800 break-words whitespace-pre-wrap leading-relaxed font-normal">
-            {message.body}
+            {renderMessageBody(message.body)}
           </div>
         )}
 

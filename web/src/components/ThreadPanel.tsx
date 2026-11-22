@@ -8,6 +8,7 @@ import { apiRequest } from '../api';
 interface ThreadPanelProps {
   parentMessage: Message;
   currentUser: User | null;
+  usersMap?: Record<string, string>;
   onClose: () => void;
   onAddReaction: (messageId: string, emoji: string) => void;
   onRemoveReaction: (messageId: string, emoji: string) => void;
@@ -19,6 +20,7 @@ interface ThreadPanelProps {
 export const ThreadPanel: React.FC<ThreadPanelProps> = ({
   parentMessage,
   currentUser,
+  usersMap = {},
   onClose,
   onAddReaction,
   onRemoveReaction,
@@ -80,6 +82,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
           <MessageItem
             message={parentMessage}
             currentUser={currentUser}
+            usersMap={usersMap}
             onOpenThread={() => {}}
             onAddReaction={onAddReaction}
             onRemoveReaction={onRemoveReaction}
@@ -101,6 +104,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
               key={reply.id}
               message={reply}
               currentUser={currentUser}
+              usersMap={usersMap}
               onOpenThread={() => {}}
               onAddReaction={onAddReaction}
               onRemoveReaction={onRemoveReaction}
