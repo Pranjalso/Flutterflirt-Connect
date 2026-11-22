@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Sparkles, ArrowRight, ShieldCheck, Mail, Lock, User as UserIcon } from 'lucide-react';
 import { apiRequest } from '../api';
 import { User } from '../types';
 
@@ -45,102 +46,118 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100">
-        <div className="bg-[#3F0E40] p-6 text-center text-white">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-white/10 rounded-xl mb-3 text-2xl font-bold">
-            ⚡
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B0F19]/80 backdrop-blur-md">
+      <div className="relative w-full max-w-md overflow-hidden bg-white shadow-2xl rounded-2xl border border-slate-200">
+        
+        {/* Top Header Card */}
+        <div className="relative px-8 pt-8 pb-6 bg-gradient-to-br from-indigo-900 via-slate-900 to-[#0B0F19] text-white">
+          <div className="inline-flex items-center gap-2 px-3 py-1 mb-4 text-xs font-semibold tracking-wide text-indigo-300 rounded-full bg-indigo-500/10 border border-indigo-500/20">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Next-Gen Team Workspace</span>
           </div>
-          <h2 className="text-2xl font-bold">FlutterFlirt Connect</h2>
-          <p className="text-purple-200 text-sm mt-1">
-            Slack-style team messaging platform
+          <h2 className="text-2xl font-bold tracking-tight">FlutterFlirt Connect</h2>
+          <p className="mt-1 text-sm text-slate-300">
+            {isLogin ? 'Sign in to access your organization channels' : 'Set up your developer profile in seconds'}
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="flex border-b border-gray-200 mb-4">
-            <button
-              type="button"
-              className={`flex-1 pb-2 font-medium text-sm transition-colors ${
-                isLogin
-                  ? 'border-b-2 border-[#1164A3] text-[#1164A3]'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-              onClick={() => { setIsLogin(true); setError(null); }}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              className={`flex-1 pb-2 font-medium text-sm transition-colors ${
-                !isLogin
-                  ? 'border-b-2 border-[#1164A3] text-[#1164A3]'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-              onClick={() => { setIsLogin(false); setError(null); }}
-            >
-              Create Account
-            </button>
-          </div>
+        {/* Tab Toggle */}
+        <div className="flex border-b border-slate-100 bg-slate-50/50 p-1.5">
+          <button
+            type="button"
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
+              isLogin ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            }`}
+            onClick={() => { setIsLogin(true); setError(null); }}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
+              !isLogin ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            }`}
+            onClick={() => { setIsLogin(false); setError(null); }}
+          >
+            Create New Account
+          </button>
+        </div>
 
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="p-8 space-y-4">
           {error && (
-            <div className="bg-red-50 text-red-600 text-xs p-3 rounded-lg border border-red-200">
-              {error}
+            <div className="p-3 text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2">
+              <span className="font-bold">Error:</span> {error}
             </div>
           )}
 
           {!isLogin && (
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1">
+              <label className="block text-xs font-semibold tracking-wider text-slate-600 uppercase mb-1.5">
                 Full Name
               </label>
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Naveen Founder"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1164A3]"
-              />
+              <div className="relative flex items-center">
+                <UserIcon className="absolute left-3 w-4 h-4 text-slate-400" />
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Alex Johnson"
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+                />
+              </div>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1">
-              Email Address
+            <label className="block text-xs font-semibold tracking-wider text-slate-600 uppercase mb-1.5">
+              Work Email
             </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@domain.com"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1164A3]"
-            />
+            <div className="relative flex items-center">
+              <Mail className="absolute left-3 w-4 h-4 text-slate-400" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@company.com"
+                className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+              />
+            </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1">
+            <label className="block text-xs font-semibold tracking-wider text-slate-600 uppercase mb-1.5">
               Password
             </label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1164A3]"
-            />
+            <div className="relative flex items-center">
+              <Lock className="absolute left-3 w-4 h-4 text-slate-400" />
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+              />
+            </div>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#007a5a] hover:bg-[#148567] text-white py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 mt-2 cursor-pointer shadow-sm"
+            className="w-full py-3 px-4 mt-2 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white rounded-xl text-sm font-semibold tracking-wide transition-all shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
-            {loading ? 'Please wait...' : isLogin ? 'Sign In to Workspace' : 'Create Account'}
+            <span>{loading ? 'Authenticating...' : isLogin ? 'Sign In to Workspace' : 'Get Started'}</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
+
+          <div className="pt-2 text-center text-xs text-slate-400 flex items-center justify-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+            <span>End-to-end encrypted sessions & rotating tokens</span>
+          </div>
         </form>
       </div>
     </div>

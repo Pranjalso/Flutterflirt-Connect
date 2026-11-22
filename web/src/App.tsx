@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { Hash, Lock, Users, Pin, Info } from 'lucide-react';
+import { Hash, Lock, Search, Bell } from 'lucide-react';
 import { apiRequest } from './api';
 import { Channel, Message, User, Workspace } from './types';
-import { Sidebar } from './components/Sidebar';
+import { WorkspaceRail, ChannelsSidebar } from './components/Sidebar';
 import { MessageItem } from './components/MessageItem';
 import { MessageComposer } from './components/MessageComposer';
 import { ThreadPanel } from './components/ThreadPanel';
@@ -41,6 +41,18 @@ export const App: React.FC = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Keyboard shortcut ⌘K / Ctrl+K for search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setShowSearch(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   // Load user profile & workspaces
   useEffect(() => {
     if (!token) {
@@ -74,7 +86,7 @@ export const App: React.FC = () => {
         }
       })
       .catch((err) => console.error(err));
-  }, [currentWorkspace]);
+  }, [currentWorkspace?.id]);
 
   // Load messages when selected channel changes
   useEffect(() => {
@@ -245,39 +257,44 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-white">
-      {/* Slack Sidebar */}
-      <Sidebar
-        currentWorkspace={currentWorkspace}
+    <div className="flex h-screen w-screen overflow-hidden bg-[#F8FAFC]">
+      {/* 1. Left Workspace Dock (Slack Rail) */}
+      <WorkspaceRail
         workspaces={workspaces}
+        currentWorkspace={currentWorkspace}
         onSelectWorkspace={setCurrentWorkspace}
+        onOpenCreateWorkspace={() => setShowCreateWorkspace(true)}
+      />
+
+      {/* 2. Channels & DMs Sidebar */}
+      <ChannelsSidebar
+        currentWorkspace={currentWorkspace}
         channels={channels}
         selectedChannelId={selectedChannel?.id || null}
         onSelectChannel={setSelectedChannel}
         currentUser={user}
         onlineCount={onlineCount}
         onOpenCreateChannel={() => setShowCreateChannel(true)}
-        onOpenCreateWorkspace={() => setShowCreateWorkspace(true)}
         onOpenSearch={() => setShowSearch(true)}
         onOpenNotifications={() => setShowNotifications(true)}
         onOpenDirectMessageModal={() => setShowDMModal(true)}
         onLogout={handleLogout}
       />
 
-      {/* Main Chat View */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-white">
+      {/* 3. Main Center Feed */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC]">
         {selectedChannel ? (
           <>
-            {/* Channel Top Header */}
-            <header className="h-14 border-b border-gray-200 px-6 flex items-center justify-between flex-shrink-0 bg-white">
+            {/* Top Channel Bar */}
+            <header className="h-14 border-b border-slate-200/80 px-6 flex items-center justify-between flex-shrink-0 bg-white shadow-sm z-10">
               <div>
-                <h2 className="font-bold text-gray-900 text-base flex items-center gap-1.5">
+                <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
                   {selectedChannel.type === 'private' ? (
-                    <Lock className="w-4 h-4 text-gray-500" />
+                    <Lock className="w-4 h-4 text-slate-500" />
                   ) : selectedChannel.type === 'dm' ? (
-                    <span className="w-2.5 h-2.5 rounded-full bg-green-500 inline-block mr-1"></span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block mr-1"></span>
                   ) : (
-                    <Hash className="w-4 h-4 text-gray-500" />
+                    <Hash className="w-4 h-4 text-slate-500" />
                   )}
                   <span>
                     {selectedChannel.type === 'dm'
@@ -286,7 +303,7 @@ export const App: React.FC = () => {
                   </span>
                 </h2>
                 {selectedChannel.topic && (
-                  <p className="text-xs text-gray-500 truncate max-w-lg mt-0.5">
+                  <p className="text-xs text-slate-400 truncate max-w-lg mt-0.5">
                     {selectedChannel.topic}
                   </p>
                 )}
@@ -294,14 +311,14 @@ export const App: React.FC = () => {
             </header>
 
             {/* Messages Feed */}
-            <div className="flex-1 overflow-y-auto divide-y divide-gray-50/80">
+            <div className="flex-1 overflow-y-auto py-3">
               {messages.length === 0 ? (
-                <div className="p-12 text-center text-gray-400">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 mb-3 text-xl">
-                    👋
+                <div className="p-16 text-center text-slate-400">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 mb-3 text-2xl font-bold shadow-sm">
+                    💬
                   </div>
-                  <h4 className="font-semibold text-gray-700">This is the start of #{selectedChannel.name}</h4>
-                  <p className="text-xs text-gray-400 mt-1">Send a message to get the conversation going!</p>
+                  <h4 className="font-bold text-slate-800 text-base">This is the start of #{selectedChannel.name}</h4>
+                  <p className="text-xs text-slate-400 mt-1">Send a message or mention a teammate to collaborate!</p>
                 </div>
               ) : (
                 messages.map((m) => (
@@ -323,12 +340,12 @@ export const App: React.FC = () => {
 
             {/* Typing Indicator */}
             {typingUsers.length > 0 && (
-              <div className="px-6 py-1 text-xs text-gray-400 italic">
+              <div className="px-6 py-1 text-xs text-slate-400 italic">
                 Someone is typing...
               </div>
             )}
 
-            {/* Message Composer */}
+            {/* Composer */}
             <MessageComposer
               channelName={selectedChannel.name || 'channel'}
               onSendMessage={handleSendMessage}
@@ -336,13 +353,13 @@ export const App: React.FC = () => {
             />
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
-            Select a channel or create one to start messaging.
+          <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
+            Select a channel to start conversation
           </div>
         )}
       </main>
 
-      {/* Thread Slide-Over Panel */}
+      {/* 4. Slide-over Thread Panel */}
       {threadMessage && (
         <ThreadPanel
           parentMessage={threadMessage}
