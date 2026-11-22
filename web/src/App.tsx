@@ -1,0 +1,421 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
+import { Hash, Lock, Users, Pin, Info } from 'lucide-react';
+import { apiRequest } from './api';
+import { Channel, Message, User, Workspace } from './types';
+import { Sidebar } from './components/Sidebar';
+import { MessageItem } from './components/MessageItem';
+import { MessageComposer } from './components/MessageComposer';
+import { ThreadPanel } from './components/ThreadPanel';
+import { AuthModal } from './components/AuthModal';
+import { CreateChannelModal } from './components/CreateChannelModal';
+import { CreateWorkspaceModal } from './components/CreateWorkspaceModal';
+import { SearchModal } from './components/SearchModal';
+import { NotificationsModal } from './components/NotificationsModal';
+import { DirectMessageModal } from './components/DirectMessageModal';
+
+export const App: React.FC = () => {
+  const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(localStorage.getItem('ff_access_token'));
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(null);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [threadMessage, setThreadMessage] = useState<Message | null>(null);
+  const [typingUsers, setTypingUsers] = useState<string[]>([]);
+  const [onlineCount, setOnlineCount] = useState<number>(1);
+
+  // Modals
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(!token);
+  const [showCreateChannel, setShowCreateChannel] = useState(false);
+  const [showCreateWorkspace, setShowCreateWorkspace] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showDMModal, setShowDMModal] = useState(false);
+
+  const socketRef = useRef<Socket | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Load user profile & workspaces
+  useEffect(() => {
+    if (!token) {
+      setShowAuthModal(true);
+      return;
+    }
+    apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me')
+      .then((res) => {
+        setUser(res.user);
+        setWorkspaces(res.workspaces);
+        if (res.workspaces.length > 0 && !currentWorkspace) {
+          setCurrentWorkspace(res.workspaces[0]);
+        }
+      })
+      .catch((err) => {
+        console.error('Session expired:', err);
+        localStorage.clear();
+        setToken(null);
+        setShowAuthModal(true);
+      });
+  }, [token]);
+
+  // Load channels when current workspace changes
+  useEffect(() => {
+    if (!currentWorkspace) return;
+    apiRequest<Channel[]>(`/workspaces/${currentWorkspace.id}/channels`)
+      .then((data) => {
+        setChannels(data);
+        if (data.length > 0) {
+          setSelectedChannel(data[0]);
+        }
+      })
+      .catch((err) => console.error(err));
+  }, [currentWorkspace]);
+
+  // Load messages when selected channel changes
+  useEffect(() => {
+    if (!selectedChannel) return;
+    apiRequest<{ messages: Message[] }>(`/channels/${selectedChannel.id}/messages?limit=50`)
+      .then((res) => {
+        setMessages(res.messages || []);
+        setTimeout(scrollToBottom, 100);
+      })
+      .catch((err) => console.error(err));
+
+    // Mark channel read
+    if (selectedChannel.unread && selectedChannel.unread > 0) {
+      apiRequest(`/channels/${selectedChannel.id}/read`, {
+        method: 'POST',
+        body: JSON.stringify({ seq: 999999 }),
+      }).catch(() => {});
+      setChannels((prev) =>
+        prev.map((c) => (c.id === selectedChannel.id ? { ...c, unread: 0 } : c))
+      );
+    }
+  }, [selectedChannel?.id]);
+
+  // Setup WebSocket connection
+  useEffect(() => {
+    if (!token) return;
+
+    const socket = io({
+      auth: { token },
+      transports: ['websocket'],
+    });
+    socketRef.current = socket;
+
+    socket.on('message.new', (msg: Message) => {
+      if (selectedChannel && msg.channel_id === selectedChannel.id) {
+        setMessages((prev) => [...prev, msg]);
+        setTimeout(scrollToBottom, 50);
+      } else {
+        setChannels((prev) =>
+          prev.map((c) =>
+            c.id === msg.channel_id ? { ...c, unread: (c.unread || 0) + 1 } : c
+          )
+        );
+      }
+    });
+
+    socket.on('message.updated', (updated: Partial<Message> & { id: string }) => {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m))
+      );
+    });
+
+    socket.on('message.deleted', ({ id }: { id: string }) => {
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+    });
+
+    socket.on('reaction.added', () => {
+      if (selectedChannel) {
+        apiRequest<{ messages: Message[] }>(`/channels/${selectedChannel.id}/messages?limit=50`)
+          .then((res) => setMessages(res.messages || []));
+      }
+    });
+
+    socket.on('reaction.removed', () => {
+      if (selectedChannel) {
+        apiRequest<{ messages: Message[] }>(`/channels/${selectedChannel.id}/messages?limit=50`)
+          .then((res) => setMessages(res.messages || []));
+      }
+    });
+
+    socket.on('typing', ({ user_id }: { channel_id: string; user_id: string }) => {
+      setTypingUsers((prev) => [...new Set([...prev, user_id])]);
+      setTimeout(() => {
+        setTypingUsers((prev) => prev.filter((id) => id !== user_id));
+      }, 3000);
+    });
+
+    socket.on('presence.changed', () => {
+      if (currentWorkspace) {
+        apiRequest<User[]>(`/workspaces/${currentWorkspace.id}/members`).then((members) => {
+          const online = members.filter((m) => m.presence === 'active').length;
+          setOnlineCount(online || 1);
+        });
+      }
+    });
+
+    const heartbeatInterval = setInterval(() => {
+      socket.emit('heartbeat');
+    }, 30000);
+
+    return () => {
+      clearInterval(heartbeatInterval);
+      socket.disconnect();
+    };
+  }, [token, selectedChannel?.id, currentWorkspace?.id]);
+
+  const handleSendMessage = async (body: string) => {
+    if (!selectedChannel) return;
+    try {
+      await apiRequest(`/channels/${selectedChannel.id}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({ body }),
+      });
+    } catch (err) {
+      console.error('Failed to send message:', err);
+    }
+  };
+
+  const handleAddReaction = async (messageId: string, emoji: string) => {
+    try {
+      await apiRequest(`/messages/${messageId}/reactions`, {
+        method: 'POST',
+        body: JSON.stringify({ emoji }),
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleRemoveReaction = async (messageId: string, emoji: string) => {
+    try {
+      await apiRequest(`/messages/${messageId}/reactions/${encodeURIComponent(emoji)}`, {
+        method: 'DELETE',
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handlePinMessage = async (messageId: string) => {
+    try {
+      await apiRequest(`/messages/${messageId}/pin`, { method: 'POST' });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDeleteMessage = async (messageId: string) => {
+    try {
+      await apiRequest(`/messages/${messageId}`, { method: 'DELETE' });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleEditMessage = async (messageId: string, newBody: string) => {
+    try {
+      await apiRequest(`/messages/${messageId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ body: newBody }),
+      });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleTyping = () => {
+    if (selectedChannel && socketRef.current) {
+      socketRef.current.emit('typing', { channel_id: selectedChannel.id });
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.clear();
+    setToken(null);
+    setUser(null);
+    setShowAuthModal(true);
+  };
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-white">
+      {/* Slack Sidebar */}
+      <Sidebar
+        currentWorkspace={currentWorkspace}
+        workspaces={workspaces}
+        onSelectWorkspace={setCurrentWorkspace}
+        channels={channels}
+        selectedChannelId={selectedChannel?.id || null}
+        onSelectChannel={setSelectedChannel}
+        currentUser={user}
+        onlineCount={onlineCount}
+        onOpenCreateChannel={() => setShowCreateChannel(true)}
+        onOpenCreateWorkspace={() => setShowCreateWorkspace(true)}
+        onOpenSearch={() => setShowSearch(true)}
+        onOpenNotifications={() => setShowNotifications(true)}
+        onOpenDirectMessageModal={() => setShowDMModal(true)}
+        onLogout={handleLogout}
+      />
+
+      {/* Main Chat View */}
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-white">
+        {selectedChannel ? (
+          <>
+            {/* Channel Top Header */}
+            <header className="h-14 border-b border-gray-200 px-6 flex items-center justify-between flex-shrink-0 bg-white">
+              <div>
+                <h2 className="font-bold text-gray-900 text-base flex items-center gap-1.5">
+                  {selectedChannel.type === 'private' ? (
+                    <Lock className="w-4 h-4 text-gray-500" />
+                  ) : selectedChannel.type === 'dm' ? (
+                    <span className="w-2.5 h-2.5 rounded-full bg-green-500 inline-block mr-1"></span>
+                  ) : (
+                    <Hash className="w-4 h-4 text-gray-500" />
+                  )}
+                  <span>
+                    {selectedChannel.type === 'dm'
+                      ? selectedChannel.dm_users?.map((u) => u.full_name).join(', ')
+                      : selectedChannel.name}
+                  </span>
+                </h2>
+                {selectedChannel.topic && (
+                  <p className="text-xs text-gray-500 truncate max-w-lg mt-0.5">
+                    {selectedChannel.topic}
+                  </p>
+                )}
+              </div>
+            </header>
+
+            {/* Messages Feed */}
+            <div className="flex-1 overflow-y-auto divide-y divide-gray-50/80">
+              {messages.length === 0 ? (
+                <div className="p-12 text-center text-gray-400">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 mb-3 text-xl">
+                    👋
+                  </div>
+                  <h4 className="font-semibold text-gray-700">This is the start of #{selectedChannel.name}</h4>
+                  <p className="text-xs text-gray-400 mt-1">Send a message to get the conversation going!</p>
+                </div>
+              ) : (
+                messages.map((m) => (
+                  <MessageItem
+                    key={m.id}
+                    message={m}
+                    currentUser={user}
+                    onOpenThread={(msg) => setThreadMessage(msg)}
+                    onAddReaction={handleAddReaction}
+                    onRemoveReaction={handleRemoveReaction}
+                    onPinMessage={handlePinMessage}
+                    onDeleteMessage={handleDeleteMessage}
+                    onEditMessage={handleEditMessage}
+                  />
+                ))
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Typing Indicator */}
+            {typingUsers.length > 0 && (
+              <div className="px-6 py-1 text-xs text-gray-400 italic">
+                Someone is typing...
+              </div>
+            )}
+
+            {/* Message Composer */}
+            <MessageComposer
+              channelName={selectedChannel.name || 'channel'}
+              onSendMessage={handleSendMessage}
+              onTyping={handleTyping}
+            />
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
+            Select a channel or create one to start messaging.
+          </div>
+        )}
+      </main>
+
+      {/* Thread Slide-Over Panel */}
+      {threadMessage && (
+        <ThreadPanel
+          parentMessage={threadMessage}
+          currentUser={user}
+          onClose={() => setThreadMessage(null)}
+          onAddReaction={handleAddReaction}
+          onRemoveReaction={handleRemoveReaction}
+          onPinMessage={handlePinMessage}
+          onDeleteMessage={handleDeleteMessage}
+          onEditMessage={handleEditMessage}
+        />
+      )}
+
+      {/* Modals */}
+      {showAuthModal && (
+        <AuthModal
+          onSuccess={(u, t) => {
+            setUser(u);
+            setToken(t);
+            setShowAuthModal(false);
+          }}
+        />
+      )}
+
+      {showCreateChannel && currentWorkspace && (
+        <CreateChannelModal
+          workspaceId={currentWorkspace.id}
+          onClose={() => setShowCreateChannel(false)}
+          onCreated={(ch) => {
+            setChannels((prev) => [...prev, ch]);
+            setSelectedChannel(ch);
+          }}
+        />
+      )}
+
+      {showCreateWorkspace && (
+        <CreateWorkspaceModal
+          onClose={() => setShowCreateWorkspace(false)}
+          onCreated={(ws) => {
+            setWorkspaces((prev) => [...prev, ws]);
+            setCurrentWorkspace(ws);
+          }}
+        />
+      )}
+
+      {showSearch && currentWorkspace && (
+        <SearchModal
+          workspaceId={currentWorkspace.id}
+          onClose={() => setShowSearch(false)}
+        />
+      )}
+
+      {showNotifications && currentWorkspace && (
+        <NotificationsModal
+          workspaceId={currentWorkspace.id}
+          onClose={() => setShowNotifications(false)}
+        />
+      )}
+
+      {showDMModal && currentWorkspace && (
+        <DirectMessageModal
+          workspaceId={currentWorkspace.id}
+          currentUserId={user?.id}
+          onClose={() => setShowDMModal(false)}
+          onOpened={(ch) => {
+            setChannels((prev) => {
+              const exists = prev.find((c) => c.id === ch.id);
+              return exists ? prev : [ch, ...prev];
+            });
+            setSelectedChannel(ch);
+          }}
+        />
+      )}
+    </div>
+  );
+};
