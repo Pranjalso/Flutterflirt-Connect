@@ -158,7 +158,7 @@ export const App: React.FC = () => {
 
     socket.on('message.new', (msg: Message) => {
       if (selectedChannel && msg.channel_id === selectedChannel.id) {
-        setMessages((prev) => [...prev, msg]);
+        setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
         setTimeout(scrollToBottom, 50);
       } else {
         setChannels((prev) =>
@@ -222,10 +222,14 @@ export const App: React.FC = () => {
   const handleSendMessage = async (body: string, fileIds?: string[]) => {
     if (!selectedChannel) return;
     try {
-      await apiRequest(`/channels/${selectedChannel.id}/messages`, {
+      const msg = await apiRequest<Message>(`/channels/${selectedChannel.id}/messages`, {
         method: 'POST',
         body: JSON.stringify({ body, file_ids: fileIds }),
       });
+      if (msg && msg.id) {
+        setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+        setTimeout(scrollToBottom, 50);
+      }
     } catch (err) {
       console.error('Failed to send message:', err);
     }
