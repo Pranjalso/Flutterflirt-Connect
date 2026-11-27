@@ -68,7 +68,6 @@ export const App: React.FC = () => {
   // Load user profile & workspaces
   useEffect(() => {
     if (!token) {
-      setShowAuthModal(true);
       return;
     }
     apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me')
@@ -87,7 +86,6 @@ export const App: React.FC = () => {
         console.error('Session expired:', err);
         localStorage.clear();
         setToken(null);
-        setShowAuthModal(true);
       });
   }, [token]);
 

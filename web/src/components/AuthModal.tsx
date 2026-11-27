@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Terminal, ArrowRight, ShieldCheck, Mail, Lock, User as UserIcon } from 'lucide-react';
+import { Terminal, ArrowRight, ShieldCheck, Mail, Lock, User as UserIcon, X } from 'lucide-react';
 import { apiRequest } from '../api';
 import { User } from '../types';
 
@@ -53,6 +53,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ initialMode = 'login', onC
         
         {/* Top Header Card */}
         <div className="relative px-8 pt-8 pb-6 bg-gradient-to-br from-indigo-900 via-slate-900 to-[#0B0F19] text-white">
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+              title="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
           <div className="inline-flex items-center gap-2 px-3 py-1 mb-4 text-xs font-semibold tracking-wide text-indigo-300 rounded-full bg-indigo-500/10 border border-indigo-500/20">
             <Terminal className="w-3.5 h-3.5" />
             <span>Next-Gen Team Workspace</span>
