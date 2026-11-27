@@ -14,11 +14,25 @@ import {
   FileText,
 } from 'lucide-react';
 
+import { User, Workspace } from '../types';
+
 interface LandingPageProps {
+  user?: User | null;
+  workspaces?: Workspace[];
   onOpenAuth: (mode: 'login' | 'register') => void;
+  onLaunchWorkspace?: (ws: Workspace) => void;
+  onCreateWorkspace?: () => void;
+  onSwitchAccount?: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({
+  user,
+  workspaces = [],
+  onOpenAuth,
+  onLaunchWorkspace,
+  onCreateWorkspace,
+  onSwitchAccount,
+}) => {
   return (
     <div className="h-screen w-screen overflow-y-auto bg-white text-slate-900 font-sans">
       {/* Sticky Top Navbar */}
@@ -51,24 +65,147 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => onOpenAuth('login')}
-              className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-indigo-600 transition-colors cursor-pointer"
-            >
-              Sign In
-            </button>
-            <button
-              onClick={() => onOpenAuth('register')}
-              className="px-4 py-2 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
-            >
-              Get Started
-            </button>
+            {user ? (
+              <button
+                onClick={onCreateWorkspace}
+                className="px-4 py-2 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+              >
+                CREATE A NEW WORKSPACE
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={() => onOpenAuth('login')}
+                  className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-indigo-600 transition-colors cursor-pointer"
+                >
+                  Sign In
+                </button>
+                <button
+                  onClick={() => onOpenAuth('register')}
+                  className="px-4 py-2 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+                >
+                  Get Started
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-white pt-16 pb-20">
+      {/* Logged-In Workspace Launcher (Slack-style "Welcome back 👋") */}
+      {user ? (
+        <section className="bg-gradient-to-b from-[#0B0F19] via-indigo-950 to-slate-900 text-white pt-14 pb-20 px-6">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-10">
+              <h1 className="text-4xl font-extrabold tracking-tight">
+                Welcome back 👋
+              </h1>
+              <p className="text-slate-300 mt-2 text-base">
+                Choose a workspace to get started, <span className="font-semibold text-white">{user.full_name}</span>.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-12 gap-6 items-start">
+              {/* My Workspaces Card */}
+              <div className="md:col-span-7 bg-white text-slate-900 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    My Workspaces ({workspaces.length})
+                  </span>
+                  <span className="text-xs text-slate-400">{user.email}</span>
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {workspaces.length === 0 ? (
+                    <div className="p-8 text-center">
+                      <p className="text-sm text-slate-600 mb-4">
+                        You don't belong to any workspace yet.
+                      </p>
+                      <button
+                        onClick={onCreateWorkspace}
+                        className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-all cursor-pointer"
+                      >
+                        + Create Your First Workspace
+                      </button>
+                    </div>
+                  ) : (
+                    workspaces.map((ws) => (
+                      <div
+                        key={ws.id}
+                        onClick={() => onLaunchWorkspace?.(ws)}
+                        className="p-5 flex items-center justify-between hover:bg-slate-50 transition-colors cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white font-bold flex items-center justify-center text-base shadow-sm">
+                            {ws.name.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-900 text-base group-hover:text-indigo-600 transition-colors">
+                              {ws.name}
+                            </h3>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Ready to launch · Role: <span className="capitalize font-medium">{ws.role || 'member'}</span>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-indigo-600 group-hover:text-white text-slate-600 flex items-center justify-center transition-all">
+                          <ArrowRight className="w-4 h-4" />
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <button
+                    onClick={onCreateWorkspace}
+                    className="font-semibold text-indigo-600 hover:underline cursor-pointer"
+                  >
+                    Create a new workspace
+                  </button>
+                  <button
+                    onClick={onSwitchAccount}
+                    className="text-slate-500 hover:text-slate-800 hover:underline cursor-pointer"
+                  >
+                    Not seeing your workspace? Try a different email address
+                  </button>
+                </div>
+              </div>
+
+              {/* Right-side Quick Action Cards */}
+              <div className="md:col-span-5 space-y-4">
+                <div className="bg-white text-slate-900 p-6 rounded-2xl shadow-xl border border-slate-200">
+                  <h3 className="font-bold text-base">Talk things through in real time.</h3>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Connect with your team over channels, threads, and instant WebSocket messaging.
+                  </p>
+                  <button
+                    onClick={() => workspaces[0] ? onLaunchWorkspace?.(workspaces[0]) : onCreateWorkspace?.()}
+                    className="mt-4 px-4 py-2 border border-slate-300 hover:border-indigo-600 hover:text-indigo-600 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    {workspaces[0] ? `Open ${workspaces[0].name}` : 'Create Workspace'}
+                  </button>
+                </div>
+
+                <div className="bg-white text-slate-900 p-6 rounded-2xl shadow-xl border border-slate-200">
+                  <h3 className="font-bold text-base">Invite external partners.</h3>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    Speed up work with outside teams using role-based invite links.
+                  </p>
+                  <button
+                    onClick={() => workspaces[0] ? onLaunchWorkspace?.(workspaces[0]) : onCreateWorkspace?.()}
+                    className="mt-4 px-4 py-2 border border-slate-300 hover:border-indigo-600 hover:text-indigo-600 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    Manage Invites
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : (
+        /* Hero Section (Logged-out) */
+        <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-white pt-16 pb-20">
         <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 mb-6 text-xs font-semibold tracking-wide text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-full">
@@ -173,6 +310,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           </div>
         </div>
       </section>
+      )}
 
       {/* Feature Grid */}
       <section id="features" className="py-20 bg-slate-50 border-t border-slate-200/70">
@@ -267,9 +405,60 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-8 px-6 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} FlutterFlirt Private Limited · FlutterFlirt Connect
+      {/* Multi-Column Slack-style Footer */}
+      <footer className="bg-white border-t border-slate-200 pt-14 pb-10 px-6">
+        <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-8 pb-10 border-b border-slate-200">
+          <div className="col-span-2 md:col-span-1">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+                <Zap className="w-4 h-4" />
+              </div>
+              <span className="font-bold text-slate-900">FlutterFlirt</span>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Team messaging built for speed, security, and modern engineering teams.
+            </p>
+          </div>
+          <div>
+            <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900 mb-3">Product</h4>
+            <ul className="space-y-2 text-xs text-slate-600">
+              <li><a href="#features" className="hover:text-indigo-600">Channels</a></li>
+              <li><a href="#realtime" className="hover:text-indigo-600">Threads & DMs</a></li>
+              <li><a href="#features" className="hover:text-indigo-600">Full-Text Search</a></li>
+              <li><a href="#features" className="hover:text-indigo-600">Incoming Webhooks</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900 mb-3">Solutions</h4>
+            <ul className="space-y-2 text-xs text-slate-600">
+              <li><a href="#features" className="hover:text-indigo-600">Engineering</a></li>
+              <li><a href="#features" className="hover:text-indigo-600">Product & Design</a></li>
+              <li><a href="#features" className="hover:text-indigo-600">IT & Operations</a></li>
+              <li><a href="#features" className="hover:text-indigo-600">Customer Support</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900 mb-3">Security</h4>
+            <ul className="space-y-2 text-xs text-slate-600">
+              <li><a href="#security" className="hover:text-indigo-600">Tenant Isolation</a></li>
+              <li><a href="#security" className="hover:text-indigo-600">Rotating Tokens</a></li>
+              <li><a href="#security" className="hover:text-indigo-600">Audit Logs</a></li>
+              <li><a href="#security" className="hover:text-indigo-600">DPDP Compliance</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900 mb-3">Company</h4>
+            <ul className="space-y-2 text-xs text-slate-600">
+              <li><span className="text-slate-500">FlutterFlirt Private Limited</span></li>
+              <li><span className="text-slate-500">Bengaluru 560045, India</span></li>
+              <li><span className="text-slate-500">info@flutterflirt.com</span></li>
+            </ul>
+          </div>
+        </div>
+        <div className="max-w-7xl mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+          <span>© {new Date().getFullYear()} FlutterFlirt Private Limited. All rights reserved.</span>
+          <span>FlutterFlirt Connect v1.0</span>
+        </div>
       </footer>
     </div>
   );

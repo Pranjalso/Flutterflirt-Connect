@@ -31,6 +31,7 @@ export const App: React.FC = () => {
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [onlineCount, setOnlineCount] = useState<number>(1);
   const [usersMap, setUsersMap] = useState<Record<string, string>>({});
+  const [inWorkspace, setInWorkspace] = useState<boolean>(false);
 
   // Modals
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
@@ -139,7 +140,7 @@ export const App: React.FC = () => {
       apiRequest(`/channels/${selectedChannel.id}/read`, {
         method: 'POST',
         body: JSON.stringify({ seq: 999999 }),
-      }).catch(() => {});
+      }).catch(() => { });
       setChannels((prev) =>
         prev.map((c) => (c.id === selectedChannel.id ? { ...c, unread: 0 } : c))
       );
@@ -296,12 +297,24 @@ export const App: React.FC = () => {
     setShowAuthModal(true);
   };
 
-  if (!token) {
+  if (!token || !inWorkspace) {
     return (
       <>
         <LandingPage
+          user={token ? user : null}
+          workspaces={workspaces}
           onOpenAuth={(mode) => {
             setAuthMode(mode);
+            setShowAuthModal(true);
+          }}
+          onLaunchWorkspace={(ws) => {
+            setCurrentWorkspace(ws);
+            setInWorkspace(true);
+          }}
+          onCreateWorkspace={() => setShowCreateWorkspace(true)}
+          onSwitchAccount={() => {
+            handleLogout();
+            setAuthMode('login');
             setShowAuthModal(true);
           }}
         />
@@ -317,6 +330,16 @@ export const App: React.FC = () => {
                 setWorkspaces(res.workspaces || []);
                 if (res.workspaces?.length) setCurrentWorkspace(res.workspaces[0]);
               });
+            }}
+          />
+        )}
+        {showCreateWorkspace && (
+          <CreateWorkspaceModal
+            onClose={() => setShowCreateWorkspace(false)}
+            onCreated={(ws) => {
+              setWorkspaces((prev) => [...prev, ws]);
+              setCurrentWorkspace(ws);
+              setInWorkspace(true);
             }}
           />
         )}
@@ -544,7 +567,7 @@ export const App: React.FC = () => {
           onJoinedOrLeft={() => {
             apiRequest<Channel[]>(`/workspaces/${currentWorkspace.id}/channels`)
               .then((data) => setChannels(Array.isArray(data) ? data : []))
-              .catch(() => {});
+              .catch(() => { });
           }}
         />
       )}
