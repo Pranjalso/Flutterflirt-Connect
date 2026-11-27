@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { Hash, Lock, Search, Bell } from 'lucide-react';
+import { Hash, Lock, Pin } from 'lucide-react';
 import { apiRequest } from './api';
 import { Channel, Message, User, Workspace } from './types';
 import { WorkspaceRail, ChannelsSidebar } from './components/Sidebar';
@@ -13,6 +13,11 @@ import { CreateWorkspaceModal } from './components/CreateWorkspaceModal';
 import { SearchModal } from './components/SearchModal';
 import { NotificationsModal } from './components/NotificationsModal';
 import { DirectMessageModal } from './components/DirectMessageModal';
+import { LandingPage } from './components/LandingPage';
+import { BrowseChannelsModal } from './components/BrowseChannelsModal';
+import { PinnedMessagesModal } from './components/PinnedMessagesModal';
+import { WorkspaceAdminModal } from './components/WorkspaceAdminModal';
+import { ProfileModal } from './components/ProfileModal';
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -28,12 +33,17 @@ export const App: React.FC = () => {
   const [usersMap, setUsersMap] = useState<Record<string, string>>({});
 
   // Modals
-  const [showAuthModal, setShowAuthModal] = useState<boolean>(!token);
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [showCreateChannel, setShowCreateChannel] = useState(false);
   const [showCreateWorkspace, setShowCreateWorkspace] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showDMModal, setShowDMModal] = useState(false);
+  const [showBrowseChannels, setShowBrowseChannels] = useState(false);
+  const [showPins, setShowPins] = useState(false);
+  const [showWorkspaceAdmin, setShowWorkspaceAdmin] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
 
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -209,12 +219,12 @@ export const App: React.FC = () => {
     };
   }, [token, selectedChannel?.id, currentWorkspace?.id]);
 
-  const handleSendMessage = async (body: string) => {
+  const handleSendMessage = async (body: string, fileIds?: string[]) => {
     if (!selectedChannel) return;
     try {
       await apiRequest(`/channels/${selectedChannel.id}/messages`, {
         method: 'POST',
-        body: JSON.stringify({ body }),
+        body: JSON.stringify({ body, file_ids: fileIds }),
       });
     } catch (err) {
       console.error('Failed to send message:', err);
@@ -282,6 +292,34 @@ export const App: React.FC = () => {
     setShowAuthModal(true);
   };
 
+  if (!token) {
+    return (
+      <>
+        <LandingPage
+          onOpenAuth={(mode) => {
+            setAuthMode(mode);
+            setShowAuthModal(true);
+          }}
+        />
+        {showAuthModal && (
+          <AuthModal
+            initialMode={authMode}
+            onClose={() => setShowAuthModal(false)}
+            onSuccess={(u, t) => {
+              setUser(u);
+              setToken(t);
+              setShowAuthModal(false);
+              apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me').then((res) => {
+                setWorkspaces(res.workspaces || []);
+                if (res.workspaces?.length) setCurrentWorkspace(res.workspaces[0]);
+              });
+            }}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#F8FAFC]">
       {/* 1. Left Workspace Dock (Slack Rail) */}
@@ -301,6 +339,9 @@ export const App: React.FC = () => {
         currentUser={user}
         onlineCount={onlineCount}
         onOpenCreateChannel={() => setShowCreateChannel(true)}
+        onOpenBrowseChannels={() => setShowBrowseChannels(true)}
+        onOpenWorkspaceAdmin={() => setShowWorkspaceAdmin(true)}
+        onOpenProfile={() => setShowProfile(true)}
         onOpenSearch={() => setShowSearch(true)}
         onOpenNotifications={() => setShowNotifications(true)}
         onOpenDirectMessageModal={() => setShowDMModal(true)}
@@ -334,6 +375,13 @@ export const App: React.FC = () => {
                   </p>
                 )}
               </div>
+              <button
+                onClick={() => setShowPins(true)}
+                title="View Pinned Messages"
+                className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              >
+                <Pin className="w-4 h-4" />
+              </button>
             </header>
 
             {/* Messages Feed */}
@@ -374,6 +422,7 @@ export const App: React.FC = () => {
 
             {/* Composer */}
             <MessageComposer
+              workspaceId={currentWorkspace?.id}
               channelName={selectedChannel.name || 'channel'}
               onSendMessage={handleSendMessage}
               onTyping={handleTyping}
@@ -463,6 +512,42 @@ export const App: React.FC = () => {
             });
             setSelectedChannel(ch);
           }}
+        />
+      )}
+
+      {showBrowseChannels && currentWorkspace && (
+        <BrowseChannelsModal
+          workspaceId={currentWorkspace.id}
+          onClose={() => setShowBrowseChannels(false)}
+          onJoinedOrLeft={() => {
+            apiRequest<Channel[]>(`/workspaces/${currentWorkspace.id}/channels`)
+              .then((data) => setChannels(Array.isArray(data) ? data : []))
+              .catch(() => {});
+          }}
+        />
+      )}
+
+      {showPins && selectedChannel && (
+        <PinnedMessagesModal
+          channelId={selectedChannel.id}
+          channelName={selectedChannel.name || 'channel'}
+          onClose={() => setShowPins(false)}
+        />
+      )}
+
+      {showWorkspaceAdmin && currentWorkspace && (
+        <WorkspaceAdminModal
+          workspaceId={currentWorkspace.id}
+          channels={channels}
+          onClose={() => setShowWorkspaceAdmin(false)}
+        />
+      )}
+
+      {showProfile && user && (
+        <ProfileModal
+          user={user}
+          onClose={() => setShowProfile(false)}
+          onUpdated={(updated) => setUser(updated)}
         />
       )}
     </div>

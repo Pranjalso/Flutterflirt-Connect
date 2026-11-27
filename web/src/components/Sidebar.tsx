@@ -85,6 +85,9 @@ interface ChannelsSidebarProps {
   currentUser: User | null;
   onlineCount: number;
   onOpenCreateChannel: () => void;
+  onOpenBrowseChannels: () => void;
+  onOpenWorkspaceAdmin: () => void;
+  onOpenProfile: () => void;
   onOpenSearch: () => void;
   onOpenNotifications: () => void;
   onOpenDirectMessageModal: () => void;
@@ -99,6 +102,9 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
   currentUser,
   onlineCount,
   onOpenCreateChannel,
+  onOpenBrowseChannels,
+  onOpenWorkspaceAdmin,
+  onOpenProfile,
   onOpenSearch,
   onOpenNotifications,
   onOpenDirectMessageModal,
@@ -120,6 +126,13 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
             <span>{onlineCount} active now</span>
           </div>
         </div>
+        <button
+          onClick={onOpenWorkspaceAdmin}
+          title="Workspace Settings, Invites & Webhooks"
+          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <Layers className="w-4 h-4" />
+        </button>
       </div>
 
       {/* Navigation Quick Links */}
@@ -149,13 +162,22 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
               Channels
             </span>
-            <button
-              onClick={onOpenCreateChannel}
-              title="Create Channel"
-              className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-0.5">
+              <button
+                onClick={onOpenBrowseChannels}
+                title="Browse Public Channels"
+                className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                Browse
+              </button>
+              <button
+                onClick={onOpenCreateChannel}
+                title="Create Channel"
+                className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="space-y-0.5">
@@ -244,7 +266,11 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
 
       {/* Profile & Logout Card */}
       <div className="p-3 bg-slate-900 border-t border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <button
+          onClick={onOpenProfile}
+          title="Edit Profile & Status"
+          className="flex items-center gap-2.5 min-w-0 text-left hover:bg-slate-800/70 p-1 rounded-lg transition-colors flex-1 cursor-pointer"
+        >
           <div className="relative">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-400 text-white font-bold flex items-center justify-center text-xs shadow-inner">
               {currentUser?.full_name?.charAt(0) || 'U'}
@@ -254,10 +280,11 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-white truncate">{currentUser?.full_name}</p>
             <p className="text-[11px] text-slate-400 truncate">
-              {currentUser?.role || 'Member'}
+              {currentUser?.status_emoji ? `${currentUser.status_emoji} ` : ''}
+              {currentUser?.status_text || currentUser?.role || 'Online'}
             </p>
           </div>
-        </div>
+        </button>
         <button
           onClick={onLogout}
           title="Sign Out"

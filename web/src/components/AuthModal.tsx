@@ -4,11 +4,13 @@ import { apiRequest } from '../api';
 import { User } from '../types';
 
 interface AuthModalProps {
+  initialMode?: 'login' | 'register';
+  onClose?: () => void;
   onSuccess: (user: User, token: string) => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ onSuccess }) => {
-  const [isLogin, setIsLogin] = useState(true);
+export const AuthModal: React.FC<AuthModalProps> = ({ initialMode = 'login', onClose, onSuccess }) => {
+  const [isLogin, setIsLogin] = useState(initialMode === 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
