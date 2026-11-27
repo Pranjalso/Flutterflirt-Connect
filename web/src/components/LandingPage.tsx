@@ -34,7 +34,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onSwitchAccount,
 }) => {
   return (
-    <div className="h-screen w-screen overflow-y-auto bg-white text-slate-900 font-sans antialiased">
+    <div className="h-screen w-full overflow-y-auto overflow-x-hidden bg-white text-slate-900 font-sans antialiased">
       {/* Sticky Glassmorphic Navbar */}
       <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/70">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">

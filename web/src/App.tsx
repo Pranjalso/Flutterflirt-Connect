@@ -34,6 +34,7 @@ export const App: React.FC = () => {
   const [inWorkspace, setInWorkspace] = useState<boolean>(
     () => localStorage.getItem('ff_in_workspace') === 'true'
   );
+  const [loadingAuth, setLoadingAuth] = useState<boolean>(!!localStorage.getItem('ff_access_token'));
 
   const enterWorkspace = (ws: Workspace) => {
     setCurrentWorkspace(ws);
@@ -76,8 +77,10 @@ export const App: React.FC = () => {
   // Load user profile & workspaces
   useEffect(() => {
     if (!token) {
+      setLoadingAuth(false);
       return;
     }
+    setLoadingAuth(true);
     apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me')
       .then((res) => {
         setUser(res.user);
@@ -94,6 +97,10 @@ export const App: React.FC = () => {
         console.error('Session expired:', err);
         localStorage.clear();
         setToken(null);
+        setInWorkspace(false);
+      })
+      .finally(() => {
+        setLoadingAuth(false);
       });
   }, [token]);
 
@@ -303,6 +310,14 @@ export const App: React.FC = () => {
     setInWorkspace(false);
     setShowAuthModal(false);
   };
+
+  if (loadingAuth) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-[#0B0F19] text-white">
+        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (!token || !inWorkspace) {
     return (
