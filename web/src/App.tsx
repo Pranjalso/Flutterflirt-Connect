@@ -432,6 +432,24 @@ export const App: React.FC = () => {
               onTyping={handleTyping}
             />
           </>
+        ) : !currentWorkspace ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-3xl font-bold mb-4 shadow-sm">
+              🚀
+            </div>
+            <h3 className="text-xl font-bold text-slate-900">Welcome, {user?.full_name}!</h3>
+            <p className="text-sm text-slate-500 max-w-md mt-2">
+              You don't belong to any workspace yet. Create a new workspace for your team (with #general and #random) or join an existing one.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3 justify-center">
+              <button
+                onClick={() => setShowCreateWorkspace(true)}
+                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
+              >
+                + Create Your First Workspace
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
             Select a channel to start conversation
