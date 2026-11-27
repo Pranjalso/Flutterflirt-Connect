@@ -151,10 +151,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </div>
                   ) : (
                     workspaces.map((ws) => (
-                      <div
+                      <button
+                        type="button"
                         key={ws.id}
                         onClick={() => onLaunchWorkspace?.(ws)}
-                        className="p-5 flex items-center justify-between hover:bg-slate-50/90 transition-all cursor-pointer group"
+                        className="w-full text-left p-5 flex items-center justify-between hover:bg-slate-50/90 transition-all cursor-pointer group"
                       >
                         <div className="flex items-center gap-4">
                           <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-bold flex items-center justify-center text-base shadow-md shadow-indigo-600/20 group-hover:scale-105 transition-transform">
@@ -176,7 +177,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                             <ArrowRight className="w-4 h-4" />
                           </div>
                         </div>
-                      </div>
+                      </button>
                     ))
                   )}
                 </div>
