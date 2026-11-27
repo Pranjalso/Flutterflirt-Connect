@@ -31,7 +31,15 @@ export const App: React.FC = () => {
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [onlineCount, setOnlineCount] = useState<number>(1);
   const [usersMap, setUsersMap] = useState<Record<string, string>>({});
-  const [inWorkspace, setInWorkspace] = useState<boolean>(false);
+  const [inWorkspace, setInWorkspace] = useState<boolean>(
+    () => localStorage.getItem('ff_in_workspace') === 'true'
+  );
+
+  const enterWorkspace = (ws: Workspace) => {
+    setCurrentWorkspace(ws);
+    setInWorkspace(true);
+    localStorage.setItem('ff_in_workspace', 'true');
+  };
 
   // Modals
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
@@ -292,7 +300,8 @@ export const App: React.FC = () => {
     localStorage.clear();
     setToken(null);
     setUser(null);
-    setShowAuthModal(true);
+    setInWorkspace(false);
+    setShowAuthModal(false);
   };
 
   if (!token || !inWorkspace) {
@@ -306,8 +315,7 @@ export const App: React.FC = () => {
             setShowAuthModal(true);
           }}
           onLaunchWorkspace={(ws) => {
-            setCurrentWorkspace(ws);
-            setInWorkspace(true);
+            enterWorkspace(ws);
           }}
           onCreateWorkspace={() => setShowCreateWorkspace(true)}
           onSwitchAccount={() => {
@@ -336,8 +344,7 @@ export const App: React.FC = () => {
             onClose={() => setShowCreateWorkspace(false)}
             onCreated={(ws) => {
               setWorkspaces((prev) => [...prev, ws]);
-              setCurrentWorkspace(ws);
-              setInWorkspace(true);
+              enterWorkspace(ws);
             }}
           />
         )}
