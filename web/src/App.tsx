@@ -179,7 +179,8 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!token) return;
 
-    const socket = io('http://localhost:4000', {
+    const wsUrl = import.meta.env.VITE_WS_URL || 'http://localhost:4000';
+    const socket = io(wsUrl, {
       auth: { token },
       transports: ['websocket', 'polling'],
     });
