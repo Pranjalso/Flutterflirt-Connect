@@ -28,6 +28,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   const [scheduleAt, setScheduleAt] = useState('');
   const [scheduleNotice, setScheduleNotice] = useState<string | null>(null);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [pendingMentions, setPendingMentions] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const memberEntries = Object.entries(usersMap).filter(([, name]) =>
@@ -44,10 +45,20 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
     }
   };
 
-  const insertMention = (userId: string) => {
-    const replaced = text.replace(/@([a-zA-Z0-9_ ]{0,20})$/, `<@${userId}> `);
+  const insertMention = (userId: string, name: string) => {
+    const label = `@${name}`;
+    const replaced = text.replace(/@([a-zA-Z0-9_ ]{0,20})$/, `${label} `);
     setText(replaced);
+    setPendingMentions((prev) => ({ ...prev, [label]: userId }));
     setMentionQuery(null);
+  };
+
+  const encodeMentions = (raw: string) => {
+    let out = raw;
+    for (const [label, id] of Object.entries(pendingMentions)) {
+      out = out.split(label).join(`<@${id}>`);
+    }
+    return out;
   };
 
   const handleScheduleSend = async () => {
@@ -56,11 +67,12 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
       await apiRequest(`/channels/${channelId}/schedule`, {
         method: 'POST',
         body: JSON.stringify({
-          body: text,
+          body: encodeMentions(text),
           send_at: new Date(scheduleAt).toISOString(),
         }),
       });
       setText('');
+      setPendingMentions({});
       setShowSchedule(false);
       setScheduleAt('');
       setScheduleNotice('Message scheduled!');
@@ -123,10 +135,11 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   const handleSubmit = () => {
     if (text.trim() || attachedFiles.length > 0) {
       onSendMessage(
-        text,
+        encodeMentions(text),
         attachedFiles.length > 0 ? attachedFiles.map((f) => f.id) : undefined
       );
       setText('');
+      setPendingMentions({});
       setAttachedFiles([]);
     }
   };
@@ -141,7 +154,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
             <button
               key={id}
               type="button"
-              onClick={() => insertMention(id)}
+              onClick={() => insertMention(id, name)}
               className="w-full text-left px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 cursor-pointer"
             >
               <AtSign className="w-3.5 h-3.5 text-indigo-500" />
