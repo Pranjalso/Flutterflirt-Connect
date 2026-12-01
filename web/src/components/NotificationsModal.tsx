@@ -30,12 +30,23 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             <Bell className="w-4 h-4 text-[#1164A3]" />
             <h3 className="font-bold text-gray-800 text-sm">Activity & Mentions</h3>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-600 rounded-md"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={async () => {
+                await apiRequest(`/workspaces/${workspaceId}/notifications/read-all`, { method: 'POST' });
+                setNotifications((prev) => prev.map((n) => ({ ...n, read_at: new Date().toISOString() })));
+              }}
+              className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+            >
+              Mark all read
+            </button>
+            <button
+              onClick={onClose}
+              className="p-1 text-gray-400 hover:text-gray-600 rounded-md"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <div className="max-h-96 overflow-y-auto divide-y divide-gray-100 p-2">

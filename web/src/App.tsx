@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { Hash, Lock, Pin } from 'lucide-react';
+import { Hash, Lock, Pin, Star, Headphones } from 'lucide-react';
 import { apiRequest } from './api';
 import { Channel, Message, User, Workspace } from './types';
 import { WorkspaceRail, ChannelsSidebar } from './components/Sidebar';
@@ -32,6 +32,8 @@ export const App: React.FC = () => {
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [onlineCount, setOnlineCount] = useState<number>(1);
   const [usersMap, setUsersMap] = useState<Record<string, string>>({});
+  const [starredIds, setStarredIds] = useState<string[]>([]);
+  const [activeHuddle, setActiveHuddle] = useState<any | null>(null);
   const [inWorkspace, setInWorkspace] = useState<boolean>(
     () => localStorage.getItem('ff_in_workspace') === 'true'
   );
@@ -138,6 +140,10 @@ export const App: React.FC = () => {
         }
       })
       .catch((err) => console.error(err));
+
+    apiRequest<string[]>(`/workspaces/${currentWorkspace.id}/starred`)
+      .then((ids) => setStarredIds(Array.isArray(ids) ? ids : []))
+      .catch(() => {});
   }, [currentWorkspace?.id]);
 
   // Load messages when selected channel changes
@@ -149,6 +155,11 @@ export const App: React.FC = () => {
         setTimeout(scrollToBottom, 100);
       })
       .catch((err) => console.error(err));
+
+    // Load active huddle
+    apiRequest(`/channels/${selectedChannel.id}/huddle`)
+      .then((h) => setActiveHuddle(h || null))
+      .catch(() => setActiveHuddle(null));
 
     // Mark channel read
     if (selectedChannel.unread && selectedChannel.unread > 0) {
@@ -277,6 +288,34 @@ export const App: React.FC = () => {
       await apiRequest(`/messages/${messageId}/pin`, { method: 'POST' });
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleSaveMessage = async (messageId: string) => {
+    try {
+      await apiRequest(`/messages/${messageId}/save`, { method: 'POST', body: JSON.stringify({}) });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleToggleStar = async () => {
+    if (!selectedChannel) return;
+    const isStarred = starredIds.includes(selectedChannel.id);
+    await apiRequest(`/channels/${selectedChannel.id}/star`, { method: isStarred ? 'DELETE' : 'POST' });
+    setStarredIds((prev) =>
+      isStarred ? prev.filter((id) => id !== selectedChannel.id) : [...prev, selectedChannel.id]
+    );
+  };
+
+  const handleToggleHuddle = async () => {
+    if (!selectedChannel) return;
+    if (activeHuddle) {
+      await apiRequest(`/channels/${selectedChannel.id}/huddle/end`, { method: 'POST' });
+      setActiveHuddle(null);
+    } else {
+      const h = await apiRequest(`/channels/${selectedChannel.id}/huddle/start`, { method: 'POST' });
+      setActiveHuddle(h);
     }
   };
 
@@ -425,14 +464,54 @@ export const App: React.FC = () => {
                   </p>
                 )}
               </div>
-              <button
-                onClick={() => setShowPins(true)}
-                title="View Pinned Messages"
-                className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-              >
-                <Pin className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleToggleStar}
+                  title={starredIds.includes(selectedChannel.id) ? 'Unstar Channel' : 'Star Channel'}
+                  className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                    starredIds.includes(selectedChannel.id)
+                      ? 'text-amber-500 bg-amber-50'
+                      : 'text-slate-500 hover:text-amber-500 hover:bg-slate-100'
+                  }`}
+                >
+                  <Star className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={handleToggleHuddle}
+                  title={activeHuddle ? 'End Huddle' : 'Start Huddle'}
+                  className={`p-2 rounded-lg transition-colors cursor-pointer flex items-center gap-1 text-xs font-semibold ${
+                    activeHuddle
+                      ? 'text-emerald-700 bg-emerald-50 border border-emerald-200'
+                      : 'text-slate-500 hover:text-indigo-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <Headphones className="w-4 h-4" />
+                  {activeHuddle && <span>Live</span>}
+                </button>
+                <button
+                  onClick={() => setShowPins(true)}
+                  title="View Pinned Messages"
+                  className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Pin className="w-4 h-4" />
+                </button>
+              </div>
             </header>
+
+            {activeHuddle && (
+              <div className="bg-emerald-600 text-white px-6 py-2 text-xs font-semibold flex items-center justify-between">
+                <span className="flex items-center gap-2">
+                  <Headphones className="w-4 h-4 animate-pulse" />
+                  Huddle active in #{selectedChannel.name}
+                </span>
+                <button
+                  onClick={handleToggleHuddle}
+                  className="px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded-md cursor-pointer"
+                >
+                  Leave Huddle
+                </button>
+              </div>
+            )}
 
             {/* Messages Feed */}
             <div className="flex-1 overflow-y-auto py-3">
@@ -455,6 +534,7 @@ export const App: React.FC = () => {
                     onAddReaction={handleAddReaction}
                     onRemoveReaction={handleRemoveReaction}
                     onPinMessage={handlePinMessage}
+                    onSaveMessage={handleSaveMessage}
                     onDeleteMessage={handleDeleteMessage}
                     onEditMessage={handleEditMessage}
                   />

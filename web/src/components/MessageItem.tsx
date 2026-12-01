@@ -8,7 +8,8 @@ import {
   FileText, 
   Check, 
   X,
-  Bot
+  Bot,
+  Bookmark
 } from 'lucide-react';
 import { Message, User } from '../types';
 
@@ -20,6 +21,7 @@ interface MessageItemProps {
   onAddReaction: (messageId: string, emoji: string) => void;
   onRemoveReaction: (messageId: string, emoji: string) => void;
   onPinMessage: (messageId: string) => void;
+  onSaveMessage?: (messageId: string) => void;
   onDeleteMessage: (messageId: string) => void;
   onEditMessage: (messageId: string, newBody: string) => void;
 }
@@ -34,6 +36,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
   onAddReaction,
   onRemoveReaction,
   onPinMessage,
+  onSaveMessage,
   onDeleteMessage,
   onEditMessage,
 }) => {
@@ -258,6 +261,16 @@ export const MessageItem: React.FC<MessageItemProps> = ({
         >
           <Pin className="w-4 h-4" />
         </button>
+
+        {onSaveMessage && (
+          <button
+            onClick={() => onSaveMessage(message.id)}
+            title="Save for later"
+            className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+          >
+            <Bookmark className="w-4 h-4" />
+          </button>
+        )}
 
         {isAuthor && (
           <button
