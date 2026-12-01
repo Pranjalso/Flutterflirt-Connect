@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { Hash, Lock, Pin, Star, Headphones } from 'lucide-react';
+import { Hash, Lock, Pin, Star, Headphones, BarChart2 } from 'lucide-react';
 import { apiRequest } from './api';
 import { Channel, Message, User, Workspace } from './types';
 import { WorkspaceRail, ChannelsSidebar } from './components/Sidebar';
@@ -19,6 +19,7 @@ import { PinnedMessagesModal } from './components/PinnedMessagesModal';
 import { WorkspaceAdminModal } from './components/WorkspaceAdminModal';
 import { ProfileModal } from './components/ProfileModal';
 import { CollaborationHubModal } from './components/CollaborationHubModal';
+import { PollsModal } from './components/PollsModal';
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -58,6 +59,7 @@ export const App: React.FC = () => {
   const [showWorkspaceAdmin, setShowWorkspaceAdmin] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [showHub, setShowHub] = useState(false);
+  const [showPolls, setShowPolls] = useState(false);
 
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -489,6 +491,13 @@ export const App: React.FC = () => {
                   {activeHuddle && <span>Live</span>}
                 </button>
                 <button
+                  onClick={() => setShowPolls(true)}
+                  title="Channel Polls"
+                  className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                >
+                  <BarChart2 className="w-4 h-4" />
+                </button>
+                <button
                   onClick={() => setShowPins(true)}
                   title="View Pinned Messages"
                   className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
@@ -553,7 +562,9 @@ export const App: React.FC = () => {
             {/* Composer */}
             <MessageComposer
               workspaceId={currentWorkspace?.id}
+              channelId={selectedChannel.id}
               channelName={selectedChannel.name || 'channel'}
+              usersMap={usersMap}
               onSendMessage={handleSendMessage}
               onTyping={handleTyping}
             />
@@ -703,6 +714,14 @@ export const App: React.FC = () => {
         <CollaborationHubModal
           workspaceId={currentWorkspace.id}
           onClose={() => setShowHub(false)}
+        />
+      )}
+
+      {showPolls && selectedChannel && (
+        <PollsModal
+          channelId={selectedChannel.id}
+          channelName={selectedChannel.name || 'channel'}
+          onClose={() => setShowPolls(false)}
         />
       )}
     </div>
