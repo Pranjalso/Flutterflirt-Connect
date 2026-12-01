@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!api/|hooks/|socket\\.io/).*)", "destination": "/index.html" }
   ]
 }

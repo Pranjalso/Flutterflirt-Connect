@@ -4,6 +4,14 @@ export async function apiRequest<T = any>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
+  if (
+    !import.meta.env.VITE_API_URL &&
+    typeof window !== 'undefined' &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1'
+  ) {
+    throw new Error('Backend API is not configured. Set VITE_API_URL in Vercel Environment Variables.');
+  }
   const token = localStorage.getItem('ff_access_token');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
