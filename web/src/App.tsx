@@ -690,6 +690,7 @@ export const App: React.FC = () => {
         <PinnedMessagesModal
           channelId={selectedChannel.id}
           channelName={selectedChannel.name || 'channel'}
+          usersMap={usersMap}
           onClose={() => setShowPins(false)}
         />
       )}
@@ -713,6 +714,7 @@ export const App: React.FC = () => {
       {showHub && currentWorkspace && (
         <CollaborationHubModal
           workspaceId={currentWorkspace.id}
+          usersMap={usersMap}
           onClose={() => setShowHub(false)}
         />
       )}

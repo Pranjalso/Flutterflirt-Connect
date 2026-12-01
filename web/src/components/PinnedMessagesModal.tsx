@@ -6,14 +6,18 @@ import { Message } from '../types';
 interface PinnedMessagesModalProps {
   channelId: string;
   channelName: string;
+  usersMap?: Record<string, string>;
   onClose: () => void;
 }
 
 export const PinnedMessagesModal: React.FC<PinnedMessagesModalProps> = ({
   channelId,
   channelName,
+  usersMap = {},
   onClose,
 }) => {
+  const formatBody = (body: string) =>
+    body.replace(/<@([0-9a-f-]{36})>/gi, (_, id) => `@${usersMap[id.toLowerCase()] || 'teammate'}`);
   const [pins, setPins] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -68,7 +72,7 @@ export const PinnedMessagesModal: React.FC<PinnedMessagesModalProps> = ({
                       {new Date(m.created_at).toLocaleDateString()}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-700 mt-1 break-words">{m.body}</p>
+                  <p className="text-sm text-slate-700 mt-1 break-words">{formatBody(m.body)}</p>
                 </div>
                 <button
                   onClick={() => handleUnpin(m.id)}

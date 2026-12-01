@@ -17,14 +17,18 @@ import { apiRequest } from '../api';
 interface CollaborationHubModalProps {
   workspaceId: string;
   initialTab?: 'canvas' | 'tasks' | 'saved' | 'workflows' | 'analytics';
+  usersMap?: Record<string, string>;
   onClose: () => void;
 }
 
 export const CollaborationHubModal: React.FC<CollaborationHubModalProps> = ({
   workspaceId,
   initialTab = 'canvas',
+  usersMap = {},
   onClose,
 }) => {
+  const formatBody = (body: string) =>
+    body.replace(/<@([0-9a-f-]{36})>/gi, (_, id) => `@${usersMap[id.toLowerCase()] || 'teammate'}`);
   const [tab, setTab] = useState(initialTab);
   const [canvases, setCanvases] = useState<any[]>([]);
   const [newCanvasTitle, setNewCanvasTitle] = useState('');
@@ -320,7 +324,7 @@ export const CollaborationHubModal: React.FC<CollaborationHubModalProps> = ({
                   <div key={m.id} className="p-3.5 border border-slate-200 rounded-xl flex justify-between items-start">
                     <div>
                       <div className="text-xs font-bold text-slate-900">{m.author_name || 'User'}</div>
-                      <p className="text-sm text-slate-700 mt-1">{m.body}</p>
+                      <p className="text-sm text-slate-700 mt-1">{formatBody(m.body)}</p>
                     </div>
                     <button
                       onClick={async () => {
