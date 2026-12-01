@@ -90,6 +90,7 @@ interface ChannelsSidebarProps {
   onOpenProfile: () => void;
   onOpenSearch: () => void;
   onOpenNotifications: () => void;
+  onOpenHub: () => void;
   onOpenDirectMessageModal: () => void;
   onLogout: () => void;
 }
@@ -107,6 +108,7 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
   onOpenProfile,
   onOpenSearch,
   onOpenNotifications,
+  onOpenHub,
   onOpenDirectMessageModal,
   onLogout,
 }) => {
@@ -147,10 +149,17 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
         </button>
         <button
           onClick={onOpenNotifications}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
         >
           <Bell className="w-4 h-4 text-slate-400" />
           <span className="font-medium">Mentions & Reactions</span>
+        </button>
+        <button
+          onClick={onOpenHub}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+        >
+          <Layers className="w-4 h-4 text-slate-400" />
+          <span className="font-medium">Canvas, Tasks & Hub</span>
         </button>
       </div>
 

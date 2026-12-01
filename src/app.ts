@@ -14,6 +14,9 @@ import messageRoutes from './routes/messages';
 import fileRoutes from './routes/files';
 import searchRoutes from './routes/search';
 import { webhookAdmin, webhookPublic } from './routes/webhooks';
+import productivityRoutes from './routes/productivity';
+import collaborationRoutes from './routes/collaboration';
+import adminRoutes from './routes/admin';
 
 export function createApp() {
   const app = express();
@@ -42,6 +45,9 @@ export function createApp() {
   api.use(fileRoutes);
   api.use(searchRoutes);
   api.use(webhookAdmin);
+  api.use(productivityRoutes);
+  api.use(collaborationRoutes);
+  api.use(adminRoutes);
 
   app.use('/api/v1', api);
   app.use('/hooks', webhookPublic);

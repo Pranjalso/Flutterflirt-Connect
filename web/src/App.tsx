@@ -18,6 +18,7 @@ import { BrowseChannelsModal } from './components/BrowseChannelsModal';
 import { PinnedMessagesModal } from './components/PinnedMessagesModal';
 import { WorkspaceAdminModal } from './components/WorkspaceAdminModal';
 import { ProfileModal } from './components/ProfileModal';
+import { CollaborationHubModal } from './components/CollaborationHubModal';
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -54,6 +55,7 @@ export const App: React.FC = () => {
   const [showPins, setShowPins] = useState(false);
   const [showWorkspaceAdmin, setShowWorkspaceAdmin] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [showHub, setShowHub] = useState(false);
 
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -391,6 +393,7 @@ export const App: React.FC = () => {
         onOpenProfile={() => setShowProfile(true)}
         onOpenSearch={() => setShowSearch(true)}
         onOpenNotifications={() => setShowNotifications(true)}
+        onOpenHub={() => setShowHub(true)}
         onOpenDirectMessageModal={() => setShowDMModal(true)}
         onLogout={handleLogout}
       />
@@ -613,6 +616,13 @@ export const App: React.FC = () => {
           user={user}
           onClose={() => setShowProfile(false)}
           onUpdated={(updated) => setUser(updated)}
+        />
+      )}
+
+      {showHub && currentWorkspace && (
+        <CollaborationHubModal
+          workspaceId={currentWorkspace.id}
+          onClose={() => setShowHub(false)}
         />
       )}
     </div>
