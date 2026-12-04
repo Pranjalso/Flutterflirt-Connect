@@ -41,29 +41,33 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
       </div>
 
       <div className="p-6 space-y-8 max-w-6xl">
-        {/* Indigo/Slate Huddle Hero */}
-        <div className="rounded-2xl bg-gradient-to-r from-[#0B0F19] via-indigo-950 to-slate-900 border border-slate-800 p-8 flex flex-col md:flex-row items-center justify-between gap-8 shadow-xl">
+        {/* Light, Airy Indigo/Slate Huddle Hero */}
+        <div className="rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-violet-50 border border-indigo-200/70 p-8 flex flex-col md:flex-row items-center justify-between gap-8 shadow-sm">
           <div className="max-w-lg">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-100/80 text-indigo-700 text-[11px] font-semibold mb-3">
+              <Headphones className="w-3.5 h-3.5" />
+              <span>Realtime Audio & Video</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Instantly connect over audio or video
             </h1>
-            <p className="text-sm text-slate-300 mt-2.5 leading-relaxed">
+            <p className="text-sm text-slate-600 mt-2.5 leading-relaxed">
               Talk it out in real time on a huddle, with screen-sharing, expressive reactions,
               and a message thread that automatically saves for later reference.
             </p>
             <button
               onClick={() => publicChannels[0] && onStartHuddleInChannel(publicChannels[0])}
-              className="mt-5 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl inline-flex items-center gap-2 shadow-lg transition-all cursor-pointer"
+              className="mt-5 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl inline-flex items-center gap-2 shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
             >
               <Headphones className="w-4 h-4" />
               <span>Start a Huddle</span>
             </button>
           </div>
 
-          <div className="w-full md:w-72 h-40 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 p-4 flex flex-col justify-between shadow-inner">
-            <div className="flex items-center justify-between text-xs text-slate-300 font-semibold">
+          <div className="w-full md:w-72 h-40 rounded-2xl bg-white/90 backdrop-blur-md border border-indigo-100 p-4 flex flex-col justify-between shadow-md">
+            <div className="flex items-center justify-between text-xs text-slate-700 font-semibold">
               <span># general</span>
-              <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 rounded-full text-[10px]">
+              <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px]">
                 Live Audio
               </span>
             </div>
@@ -71,14 +75,14 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
               {members.slice(0, 3).map((m) => (
                 <div
                   key={m.id}
-                  className="w-11 h-11 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center font-bold text-indigo-100 text-sm shadow-sm"
+                  className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center font-bold text-white text-sm shadow-sm"
                 >
                   {m.full_name?.charAt(0) || 'U'}
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400">
-              <Video className="w-3.5 h-3.5" />
+            <div className="flex items-center justify-center gap-2 text-[11px] text-slate-500">
+              <Video className="w-3.5 h-3.5 text-indigo-500" />
               <span>Click Start a Huddle to begin</span>
             </div>
           </div>

@@ -46,7 +46,7 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = ({
   const [showWsPopover, setShowWsPopover] = useState(false);
 
   return (
-    <div className="w-[72px] bg-[#0B0F19] flex flex-col items-center py-3 border-r border-slate-800 flex-shrink-0 select-none z-30 relative">
+    <div className="w-[68px] bg-[#1E293B] flex flex-col items-center py-3 border-r border-slate-700/70 flex-shrink-0 select-none z-30 relative">
       {/* Top Active Workspace Icon */}
       <div className="relative mb-4">
         <button
@@ -226,9 +226,9 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
   const dms = channels.filter((c) => (c.type === 'dm' || c.type === 'group_dm') && matchFilter(c));
 
   return (
-    <aside className="w-64 bg-[#111827] text-slate-300 flex flex-col h-full border-r border-slate-800 flex-shrink-0 select-none">
+    <aside className="w-64 bg-[#263244] text-slate-200 flex flex-col h-full border-r border-slate-700/60 flex-shrink-0 select-none">
       {/* Workspace Header */}
-      <div className="h-12 border-b border-slate-800 px-4 flex items-center justify-between">
+      <div className="h-12 border-b border-slate-700/60 px-4 flex items-center justify-between">
         <div className="min-w-0">
           <h1 className="font-bold text-white text-sm truncate">
             {currentWorkspace?.name || 'Workspace'}
@@ -271,13 +271,13 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
       </div>
 
       {/* Quick Slack Views: Huddles & Directories */}
-      <div className="px-2 pb-2 space-y-0.5 border-b border-slate-800/80 text-xs">
+      <div className="px-2 pb-2 space-y-0.5 border-b border-slate-700/60 text-xs">
         <button
           onClick={() => onSelectNav('huddles')}
-          className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+          className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus:outline-none ${
             activeNav === 'huddles'
-              ? 'bg-indigo-500/20 text-indigo-200 font-semibold border border-indigo-500/30'
-              : 'text-slate-300 hover:bg-slate-800/80 hover:text-white border border-transparent'
+              ? 'bg-indigo-500/25 text-white font-semibold'
+              : 'text-slate-300 hover:bg-white/10 hover:text-white'
           }`}
         >
           <Headphones className="w-4 h-4" />
@@ -285,10 +285,10 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
         </button>
         <button
           onClick={() => onSelectNav('directories')}
-          className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+          className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer focus:outline-none ${
             activeNav === 'directories'
-              ? 'bg-indigo-500/20 text-indigo-200 font-semibold border border-indigo-500/30'
-              : 'text-slate-300 hover:bg-slate-800/80 hover:text-white border border-transparent'
+              ? 'bg-indigo-500/25 text-white font-semibold'
+              : 'text-slate-300 hover:bg-white/10 hover:text-white'
           }`}
         >
           <Users className="w-4 h-4" />
@@ -462,7 +462,7 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
       </div>
 
       {/* Profile & Logout Footer */}
-      <div className="p-2.5 bg-slate-900 border-t border-slate-800 flex items-center justify-between">
+      <div className="p-2.5 bg-[#1E293B] border-t border-slate-700/60 flex items-center justify-between">
         <button
           onClick={onOpenProfile}
           title="Edit Profile & Status"

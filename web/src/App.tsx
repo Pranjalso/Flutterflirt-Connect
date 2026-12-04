@@ -538,7 +538,7 @@ export const App: React.FC = () => {
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#F8FAFC]">
       {/* Top Global Slack Bar */}
-      <header className="h-11 bg-[#0B0F19] border-b border-slate-800 px-3 flex items-center justify-between flex-shrink-0 select-none">
+      <header className="h-11 bg-[#1E293B] border-b border-slate-700/70 px-3 flex items-center justify-between flex-shrink-0 select-none">
         <div className="flex items-center gap-2 w-48">
           <button
             onClick={() => setActiveNav('home')}
