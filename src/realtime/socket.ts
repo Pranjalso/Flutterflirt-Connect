@@ -79,6 +79,25 @@ export function createRealtime(http: HttpServer) {
       broadcastPresence(p?.away ? 'away' : 'active');
     });
 
+    // Huddle realtime events (reactions + WebRTC signaling)
+    socket.on('huddle.reaction', (p: { channel_id?: string; emoji?: string }) => {
+      if (!p?.channel_id || !p?.emoji) return;
+      io.to(`channel:${p.channel_id}`).emit('huddle.reaction', {
+        channel_id: p.channel_id,
+        user_id: userId,
+        emoji: p.emoji,
+      });
+    });
+
+    socket.on('huddle.signal', (p: { channel_id?: string; signal?: unknown }) => {
+      if (!p?.channel_id || !p?.signal) return;
+      socket.to(`channel:${p.channel_id}`).emit('huddle.signal', {
+        channel_id: p.channel_id,
+        from: userId,
+        signal: p.signal,
+      });
+    });
+
     socket.on('disconnect', async () => {
       if (await socketDisconnected(userId, socket.id)) broadcastPresence('offline');
     });

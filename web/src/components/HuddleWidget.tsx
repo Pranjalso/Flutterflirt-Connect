@@ -1,0 +1,307 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Headphones,
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  MonitorUp,
+  PhoneOff,
+  Maximize2,
+  Minimize2,
+  Smile,
+} from 'lucide-react';
+import type { Socket } from 'socket.io-client';
+import { Channel, User } from '../types';
+
+interface HuddleWidgetProps {
+  channel: Channel;
+  currentUser: User | null;
+  socket: Socket | null;
+  onLeave: () => void;
+}
+
+const HUDDLE_EMOJIS = ['👍', '🎉', '❤️', '🔥'];
+
+export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
+  channel,
+  currentUser,
+  socket,
+  onLeave,
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(false);
+  const [screenOn, setScreenOn] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [floatingReactions, setFloatingReactions] = useState<Array<{ id: number; emoji: string }>>([]);
+  const [showReactions, setShowReactions] = useState(false);
+
+  const localVideoRef = useRef<HTMLVideoElement>(null);
+  const screenVideoRef = useRef<HTMLVideoElement>(null);
+  const audioStreamRef = useRef<MediaStream | null>(null);
+  const camStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+
+  // Live duration timer
+  useEffect(() => {
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Request microphone on huddle join (gracefully handle if permission denied)
+  useEffect(() => {
+    navigator.mediaDevices
+      ?.getUserMedia({ audio: true })
+      .then((stream) => {
+        audioStreamRef.current = stream;
+      })
+      .catch(() => {
+        setMicOn(false);
+      });
+
+    return () => {
+      audioStreamRef.current?.getTracks().forEach((tr) => tr.stop());
+      camStreamRef.current?.getTracks().forEach((tr) => tr.stop());
+      screenStreamRef.current?.getTracks().forEach((tr) => tr.stop());
+    };
+  }, []);
+
+  // Listen for realtime huddle reactions
+  useEffect(() => {
+    if (!socket) return;
+    const handler = (p: { channel_id: string; emoji: string }) => {
+      if (p.channel_id !== channel.id) return;
+      const id = Date.now() + Math.random();
+      setFloatingReactions((prev) => [...prev, { id, emoji: p.emoji }]);
+      setTimeout(() => {
+        setFloatingReactions((prev) => prev.filter((r) => r.id !== id));
+      }, 2500);
+    };
+    socket.on('huddle.reaction', handler);
+    return () => {
+      socket.off('huddle.reaction', handler);
+    };
+  }, [socket, channel.id]);
+
+  const toggleMic = () => {
+    const next = !micOn;
+    setMicOn(next);
+    audioStreamRef.current?.getAudioTracks().forEach((t) => (t.enabled = next));
+  };
+
+  const toggleCam = async () => {
+    if (camOn) {
+      camStreamRef.current?.getTracks().forEach((t) => t.stop());
+      camStreamRef.current = null;
+      setCamOn(false);
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        camStreamRef.current = stream;
+        setCamOn(true);
+        setExpanded(true);
+        setTimeout(() => {
+          if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+        }, 50);
+      } catch {
+        setCamOn(false);
+      }
+    }
+  };
+
+  const toggleScreen = async () => {
+    if (screenOn) {
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = null;
+      setScreenOn(false);
+    } else {
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        screenStreamRef.current = stream;
+        setScreenOn(true);
+        setExpanded(true);
+        stream.getVideoTracks()[0].onended = () => setScreenOn(false);
+        setTimeout(() => {
+          if (screenVideoRef.current) screenVideoRef.current.srcObject = stream;
+        }, 50);
+      } catch {
+        setScreenOn(false);
+      }
+    }
+  };
+
+  const sendReaction = (emoji: string) => {
+    socket?.emit('huddle.reaction', { channel_id: channel.id, emoji });
+    setShowReactions(false);
+  };
+
+  const formatTime = (s: number) => {
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  };
+
+  if (expanded) {
+    return (
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div className="bg-[#1E293B] text-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-700 flex flex-col">
+          {/* Header */}
+          <div className="px-5 py-3.5 border-b border-slate-700/80 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-bold text-sm">Huddle in #{channel.name || 'DM'}</span>
+              <span className="text-xs text-slate-400 font-mono">{formatTime(seconds)}</span>
+            </div>
+            <button
+              onClick={() => setExpanded(false)}
+              title="Minimize Huddle"
+              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/60 cursor-pointer"
+            >
+              <Minimize2 className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Video / Screen Stage */}
+          <div className="relative h-80 bg-[#0F172A] flex items-center justify-center p-6 gap-4">
+            {/* Floating Reactions */}
+            <div className="absolute top-4 right-6 flex gap-2 pointer-events-none">
+              {floatingReactions.map((r) => (
+                <span key={r.id} className="text-2xl animate-bounce">
+                  {r.emoji}
+                </span>
+              ))}
+            </div>
+
+            {screenOn ? (
+              <video ref={screenVideoRef} autoPlay playsInline muted className="h-full rounded-xl border border-slate-700" />
+            ) : camOn ? (
+              <video ref={localVideoRef} autoPlay playsInline muted className="h-full rounded-xl border border-slate-700" />
+            ) : (
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-bold text-2xl flex items-center justify-center shadow-lg ring-4 ring-emerald-500/30">
+                  {currentUser?.full_name?.charAt(0) || 'U'}
+                </div>
+                <div className="text-sm font-semibold">{currentUser?.full_name}</div>
+                <div className="text-xs text-emerald-400">
+                  {micOn ? 'Microphone active' : 'Microphone muted'}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Controls */}
+          <div className="px-6 py-4 bg-[#1E293B] border-t border-slate-700/80 flex items-center justify-center gap-3 relative">
+            <button
+              onClick={toggleMic}
+              className={`p-3 rounded-xl transition-colors cursor-pointer ${
+                micOn ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+              }`}
+              title={micOn ? 'Mute Mic' : 'Unmute Mic'}
+            >
+              {micOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+            </button>
+            <button
+              onClick={toggleCam}
+              className={`p-3 rounded-xl transition-colors cursor-pointer ${
+                camOn ? 'bg-indigo-600 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-200'
+              }`}
+              title={camOn ? 'Turn Off Camera' : 'Turn On Camera'}
+            >
+              {camOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
+            </button>
+            <button
+              onClick={toggleScreen}
+              className={`p-3 rounded-xl transition-colors cursor-pointer ${
+                screenOn ? 'bg-emerald-600 text-white' : 'bg-slate-700 hover:bg-slate-600 text-slate-200'
+              }`}
+              title="Share Screen"
+            >
+              <MonitorUp className="w-5 h-5" />
+            </button>
+            <div className="relative">
+              <button
+                onClick={() => setShowReactions(!showReactions)}
+                className="p-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer"
+                title="Send Reaction"
+              >
+                <Smile className="w-5 h-5" />
+              </button>
+              {showReactions && (
+                <div className="absolute bottom-14 left-0 bg-slate-800 border border-slate-700 rounded-xl p-2 flex gap-2 shadow-xl">
+                  {HUDDLE_EMOJIS.map((e) => (
+                    <button key={e} onClick={() => sendReaction(e)} className="text-lg hover:scale-125 transition-transform cursor-pointer">
+                      {e}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button
+              onClick={onLeave}
+              className="px-4 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs flex items-center gap-1.5 cursor-pointer ml-2"
+            >
+              <PhoneOff className="w-4 h-4" />
+              <span>Leave</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Mini Docked Slack Huddle Card (Bottom-Left)
+  return (
+    <div className="fixed bottom-4 left-20 z-40 w-60 bg-[#1E293B] text-white rounded-2xl shadow-2xl border border-slate-700 p-3 space-y-2.5">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+          <span className="text-xs font-bold truncate">#{channel.name || 'Huddle'}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="text-[10px] text-slate-400 font-mono">{formatTime(seconds)}</span>
+          <button
+            onClick={() => setExpanded(true)}
+            title="Expand Huddle"
+            className="p-1 text-slate-400 hover:text-white rounded cursor-pointer"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-1.5">
+        <button
+          onClick={toggleMic}
+          className={`flex-1 py-1.5 rounded-lg flex items-center justify-center cursor-pointer ${
+            micOn ? 'bg-slate-700 hover:bg-slate-600' : 'bg-rose-500/20 text-rose-400'
+          }`}
+          title={micOn ? 'Mute' : 'Unmute'}
+        >
+          {micOn ? <Mic className="w-3.5 h-3.5" /> : <MicOff className="w-3.5 h-3.5" />}
+        </button>
+        <button
+          onClick={toggleCam}
+          className="flex-1 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center cursor-pointer"
+          title="Camera"
+        >
+          <Video className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={toggleScreen}
+          className="flex-1 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 flex items-center justify-center cursor-pointer"
+          title="Share Screen"
+        >
+          <MonitorUp className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={onLeave}
+          className="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center cursor-pointer"
+          title="Leave Huddle"
+        >
+          <PhoneOff className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+};

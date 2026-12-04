@@ -22,6 +22,7 @@ import { CollaborationHubModal } from './components/CollaborationHubModal';
 import { PollsModal } from './components/PollsModal';
 import { HuddlesView } from './components/HuddlesView';
 import { DirectoriesView } from './components/DirectoriesView';
+import { HuddleWidget } from './components/HuddleWidget';
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -999,6 +1000,15 @@ export const App: React.FC = () => {
           channelId={selectedChannel.id}
           channelName={selectedChannel.name || 'channel'}
           onClose={() => setShowPolls(false)}
+        />
+      )}
+
+      {activeHuddle && selectedChannel && (
+        <HuddleWidget
+          channel={selectedChannel}
+          currentUser={user}
+          socket={socketRef.current}
+          onLeave={handleToggleHuddle}
         />
       )}
       </div>
