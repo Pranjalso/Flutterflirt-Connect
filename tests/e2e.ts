@@ -1,7 +1,8 @@
 import { io, Socket } from 'socket.io-client';
 
-const BASE_URL = 'http://localhost:4000/api/v1';
-const WS_URL = 'http://localhost:4000';
+const PORT = process.env.PORT || '4100';
+const BASE_URL = `http://localhost:${PORT}/api/v1`;
+const WS_URL = `http://localhost:${PORT}`;
 
 let passed = 0;
 let failed = 0;
@@ -261,7 +262,7 @@ async function runTests() {
   });
   assert(hookRes.status === 201 && hookRes.data.url, '27. Incoming webhook created');
 
-  const hookPost = await req(`http://localhost:4000${hookRes.data.url}`, {
+  const hookPost = await req(`http://localhost:${PORT}${hookRes.data.url}`, {
     method: 'POST',
     body: JSON.stringify({ text: '⚡ Charger #1 is online', username: 'EVServe' }),
   });

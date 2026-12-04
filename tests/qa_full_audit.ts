@@ -1,7 +1,8 @@
 import { io } from 'socket.io-client';
 
-const BASE = 'http://localhost:4000/api/v1';
-const WS_URL = 'http://localhost:4000';
+const PORT = process.env.PORT || '4100';
+const BASE = `http://localhost:${PORT}/api/v1`;
+const WS_URL = `http://localhost:${PORT}`;
 
 let passed = 0;
 let failed = 0;
