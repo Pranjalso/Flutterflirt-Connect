@@ -17,7 +17,7 @@ import { LandingPage } from './components/LandingPage';
 import { BrowseChannelsModal } from './components/BrowseChannelsModal';
 import { PinnedMessagesModal } from './components/PinnedMessagesModal';
 import { WorkspaceAdminModal } from './components/WorkspaceAdminModal';
-import { ProfileModal } from './components/ProfileModal';
+import { ProfilePanel } from './components/ProfilePanel';
 import { CollaborationHubModal } from './components/CollaborationHubModal';
 import { PollsModal } from './components/PollsModal';
 
@@ -33,6 +33,7 @@ export const App: React.FC = () => {
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [onlineCount, setOnlineCount] = useState<number>(1);
   const [usersMap, setUsersMap] = useState<Record<string, string>>({});
+  const [membersList, setMembersList] = useState<User[]>([]);
   const [starredIds, setStarredIds] = useState<string[]>([]);
   const [activeHuddle, setActiveHuddle] = useState<any | null>(null);
   const [inWorkspace, setInWorkspace] = useState<boolean>(
@@ -57,7 +58,7 @@ export const App: React.FC = () => {
   const [showBrowseChannels, setShowBrowseChannels] = useState(false);
   const [showPins, setShowPins] = useState(false);
   const [showWorkspaceAdmin, setShowWorkspaceAdmin] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
+  const [activeProfileUser, setActiveProfileUser] = useState<User | null>(null);
   const [showHub, setShowHub] = useState(false);
   const [showPolls, setShowPolls] = useState(false);
 
@@ -132,6 +133,7 @@ export const App: React.FC = () => {
     apiRequest<User[]>(`/workspaces/${currentWorkspace.id}/members`)
       .then((members) => {
         if (Array.isArray(members)) {
+          setMembersList(members);
           const map: Record<string, string> = {};
           members.forEach((m) => {
             map[m.id.toLowerCase()] = m.full_name || m.display_name || m.email;
@@ -179,7 +181,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!token) return;
 
-    const wsUrl = import.meta.env.VITE_WS_URL || 'http://localhost:4000';
+    const wsUrl = import.meta.env.VITE_WS_URL || 'http://localhost:4100';
     const socket = io(wsUrl, {
       auth: { token },
       transports: ['websocket', 'polling'],
@@ -382,7 +384,29 @@ export const App: React.FC = () => {
             setAuthMode('login');
             setShowAuthModal(true);
           }}
+          onOpenProfile={() => user && setActiveProfileUser(user)}
         />
+        {activeProfileUser && (
+          <ProfilePanel
+            profileUser={activeProfileUser}
+            isOwnProfile={activeProfileUser.id === user?.id}
+            workspaces={workspaces}
+            variant="modal"
+            onClose={() => setActiveProfileUser(null)}
+            onUpdated={(updated) => {
+              setUser(updated);
+              setActiveProfileUser(updated);
+            }}
+            onLaunchWorkspace={(ws) => {
+              setActiveProfileUser(null);
+              enterWorkspace(ws);
+            }}
+            onLogout={() => {
+              setActiveProfileUser(null);
+              handleLogout();
+            }}
+          />
+        )}
         {showAuthModal && (
           <AuthModal
             initialMode={authMode}
@@ -432,7 +456,10 @@ export const App: React.FC = () => {
         onOpenCreateChannel={() => setShowCreateChannel(true)}
         onOpenBrowseChannels={() => setShowBrowseChannels(true)}
         onOpenWorkspaceAdmin={() => setShowWorkspaceAdmin(true)}
-        onOpenProfile={() => setShowProfile(true)}
+        onOpenProfile={() => {
+          setThreadMessage(null);
+          if (user) setActiveProfileUser(user);
+        }}
         onOpenSearch={() => setShowSearch(true)}
         onOpenNotifications={() => setShowNotifications(true)}
         onOpenHub={() => setShowHub(true)}
@@ -540,7 +567,19 @@ export const App: React.FC = () => {
                     message={m}
                     currentUser={user}
                     usersMap={usersMap}
-                    onOpenThread={(msg) => setThreadMessage(msg)}
+                    onOpenThread={(msg) => {
+                      setActiveProfileUser(null);
+                      setThreadMessage(msg);
+                    }}
+                    onViewProfile={(userId) => {
+                      setThreadMessage(null);
+                      if (userId === user?.id) {
+                        setActiveProfileUser(user);
+                      } else {
+                        const found = membersList.find((mem) => mem.id === userId);
+                        if (found) setActiveProfileUser(found);
+                      }
+                    }}
                     onAddReaction={handleAddReaction}
                     onRemoveReaction={handleRemoveReaction}
                     onPinMessage={handlePinMessage}
@@ -607,6 +646,39 @@ export const App: React.FC = () => {
           onPinMessage={handlePinMessage}
           onDeleteMessage={handleDeleteMessage}
           onEditMessage={handleEditMessage}
+        />
+      )}
+
+      {/* 4b. Slide-over Slack Profile Panel */}
+      {activeProfileUser && (
+        <ProfilePanel
+          profileUser={activeProfileUser}
+          isOwnProfile={activeProfileUser.id === user?.id}
+          workspaces={workspaces}
+          variant="drawer"
+          onClose={() => setActiveProfileUser(null)}
+          onUpdated={(updated) => {
+            setUser(updated);
+            setActiveProfileUser(updated);
+          }}
+          onStartDM={async (targetUserId) => {
+            if (!currentWorkspace) return;
+            const ch = await apiRequest<Channel>(`/workspaces/${currentWorkspace.id}/dms`, {
+              method: 'POST',
+              body: JSON.stringify({ user_ids: [targetUserId] }),
+            });
+            setChannels((prev) => (prev.some((c) => c.id === ch.id) ? prev : [ch, ...prev]));
+            setSelectedChannel(ch);
+            setActiveProfileUser(null);
+          }}
+          onLaunchWorkspace={(ws) => {
+            setActiveProfileUser(null);
+            enterWorkspace(ws);
+          }}
+          onLogout={() => {
+            setActiveProfileUser(null);
+            handleLogout();
+          }}
         />
       )}
 
@@ -701,14 +773,6 @@ export const App: React.FC = () => {
           workspaceId={currentWorkspace.id}
           channels={channels}
           onClose={() => setShowWorkspaceAdmin(false)}
-        />
-      )}
-
-      {showProfile && user && (
-        <ProfileModal
-          user={user}
-          onClose={() => setShowProfile(false)}
-          onUpdated={(updated) => setUser(updated)}
         />
       )}
 

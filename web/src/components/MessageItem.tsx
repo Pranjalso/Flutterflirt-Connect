@@ -24,6 +24,7 @@ interface MessageItemProps {
   onSaveMessage?: (messageId: string) => void;
   onDeleteMessage: (messageId: string) => void;
   onEditMessage: (messageId: string, newBody: string) => void;
+  onViewProfile?: (userId: string) => void;
 }
 
 const COMMON_EMOJIS = ['👍', '❤️', '🔥', '🎉', '🚀', '👀'];
@@ -39,6 +40,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
   onSaveMessage,
   onDeleteMessage,
   onEditMessage,
+  onViewProfile,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editBody, setEditBody] = useState(message.body);
@@ -104,18 +106,26 @@ export const MessageItem: React.FC<MessageItemProps> = ({
             <Bot className="w-5 h-5" />
           </div>
         ) : (
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          <button
+            type="button"
+            onClick={() => message.user_id && onViewProfile?.(message.user_id)}
+            className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 text-white flex items-center justify-center font-bold text-sm shadow-sm hover:opacity-90 cursor-pointer"
+          >
             {message.author_name?.charAt(0) || 'U'}
-          </div>
+          </button>
         )}
       </div>
 
       {/* Content */}
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2 mb-0.5">
-          <span className="font-bold text-sm text-slate-900">
+          <button
+            type="button"
+            onClick={() => !isBot && message.user_id && onViewProfile?.(message.user_id)}
+            className={`font-bold text-sm text-slate-900 ${!isBot ? 'hover:underline cursor-pointer' : ''}`}
+          >
             {message.bot_name || message.author_name || 'Anonymous'}
-          </span>
+          </button>
           {isBot && (
             <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full border border-emerald-200">
               BOT

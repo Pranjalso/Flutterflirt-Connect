@@ -23,6 +23,7 @@ interface LandingPageProps {
   onLaunchWorkspace?: (ws: Workspace) => void;
   onCreateWorkspace?: () => void;
   onSwitchAccount?: () => void;
+  onOpenProfile?: () => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
@@ -32,6 +33,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onLaunchWorkspace,
   onCreateWorkspace,
   onSwitchAccount,
+  onOpenProfile,
 }) => {
   return (
     <div className="h-screen w-full overflow-y-auto overflow-x-hidden bg-white text-slate-900 font-sans antialiased">
@@ -67,6 +69,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex items-center gap-3">
             {user ? (
               <>
+                <button
+                  onClick={onOpenProfile}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 border border-slate-200 rounded-xl transition-all cursor-pointer"
+                >
+                  <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-[11px]">
+                    {user.full_name?.charAt(0)?.toUpperCase() || 'U'}
+                  </span>
+                  <span className="hidden sm:inline">{user.full_name}</span>
+                </button>
                 <button
                   onClick={onSwitchAccount}
                   className="hidden sm:inline-flex px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 hover:border-slate-300 rounded-xl transition-all cursor-pointer"
