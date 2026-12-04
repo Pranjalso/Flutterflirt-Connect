@@ -79,7 +79,25 @@ export function createRealtime(http: HttpServer) {
       broadcastPresence(p?.away ? 'away' : 'active');
     });
 
-    // Huddle realtime events (reactions + WebRTC signaling)
+    // Huddle realtime events (join/leave, reactions, WebRTC signaling)
+    socket.on('huddle.join', (p: { channel_id?: string }) => {
+      if (!p?.channel_id) return;
+      socket.join(`huddle:${p.channel_id}`);
+      socket.to(`huddle:${p.channel_id}`).emit('huddle.peer_joined', {
+        channel_id: p.channel_id,
+        user_id: userId,
+      });
+    });
+
+    socket.on('huddle.leave', (p: { channel_id?: string }) => {
+      if (!p?.channel_id) return;
+      socket.leave(`huddle:${p.channel_id}`);
+      socket.to(`huddle:${p.channel_id}`).emit('huddle.peer_left', {
+        channel_id: p.channel_id,
+        user_id: userId,
+      });
+    });
+
     socket.on('huddle.reaction', (p: { channel_id?: string; emoji?: string }) => {
       if (!p?.channel_id || !p?.emoji) return;
       io.to(`channel:${p.channel_id}`).emit('huddle.reaction', {
@@ -89,9 +107,10 @@ export function createRealtime(http: HttpServer) {
       });
     });
 
-    socket.on('huddle.signal', (p: { channel_id?: string; signal?: unknown }) => {
+    socket.on('huddle.signal', (p: { channel_id?: string; to?: string; signal?: unknown }) => {
       if (!p?.channel_id || !p?.signal) return;
-      socket.to(`channel:${p.channel_id}`).emit('huddle.signal', {
+      const targetRoom = p.to ? `user:${p.to}` : `huddle:${p.channel_id}`;
+      socket.to(targetRoom).emit('huddle.signal', {
         channel_id: p.channel_id,
         from: userId,
         signal: p.signal,

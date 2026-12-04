@@ -42,6 +42,102 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   const audioStreamRef = useRef<MediaStream | null>(null);
   const camStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
+  const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const [remotePeers, setRemotePeers] = useState<Array<{ userId: string; stream?: MediaStream }>>([]);
+
+  // WebRTC Peer Connection + Socket.IO Huddle Room
+  useEffect(() => {
+    if (!socket) return;
+
+    const createPeer = (remoteUserId: string, initiator: boolean) => {
+      const pc = new RTCPeerConnection({
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+      });
+      peersRef.current.set(remoteUserId, pc);
+
+      audioStreamRef.current?.getTracks().forEach((t) => pc.addTrack(t, audioStreamRef.current!));
+      camStreamRef.current?.getTracks().forEach((t) => pc.addTrack(t, camStreamRef.current!));
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate) {
+          socket.emit('huddle.signal', {
+            channel_id: channel.id,
+            to: remoteUserId,
+            signal: { type: 'ice', candidate: e.candidate },
+          });
+        }
+      };
+
+      pc.ontrack = (e) => {
+        setRemotePeers((prev) => {
+          const exists = prev.some((p) => p.userId === remoteUserId);
+          return exists
+            ? prev.map((p) => (p.userId === remoteUserId ? { ...p, stream: e.streams[0] } : p))
+            : [...prev, { userId: remoteUserId, stream: e.streams[0] }];
+        });
+      };
+
+      if (initiator) {
+        pc.createOffer()
+          .then((offer) => pc.setLocalDescription(offer).then(() => offer))
+          .then((offer) => {
+            socket.emit('huddle.signal', {
+              channel_id: channel.id,
+              to: remoteUserId,
+              signal: { type: 'offer', sdp: offer },
+            });
+          })
+          .catch(() => {});
+      }
+      return pc;
+    };
+
+    socket.emit('huddle.join', { channel_id: channel.id });
+
+    const onPeerJoined = ({ user_id }: { user_id: string }) => {
+      if (user_id === currentUser?.id) return;
+      setRemotePeers((prev) => (prev.some((p) => p.userId === user_id) ? prev : [...prev, { userId: user_id }]));
+      createPeer(user_id, true);
+    };
+
+    const onPeerLeft = ({ user_id }: { user_id: string }) => {
+      peersRef.current.get(user_id)?.close();
+      peersRef.current.delete(user_id);
+      setRemotePeers((prev) => prev.filter((p) => p.userId !== user_id));
+    };
+
+    const onSignal = async ({ from, signal }: { from: string; signal: any }) => {
+      let pc = peersRef.current.get(from);
+      if (!pc) pc = createPeer(from, false);
+      if (signal.type === 'offer') {
+        await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        socket.emit('huddle.signal', {
+          channel_id: channel.id,
+          to: from,
+          signal: { type: 'answer', sdp: answer },
+        });
+      } else if (signal.type === 'answer') {
+        await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+      } else if (signal.type === 'ice' && signal.candidate) {
+        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate)).catch(() => {});
+      }
+    };
+
+    socket.on('huddle.peer_joined', onPeerJoined);
+    socket.on('huddle.peer_left', onPeerLeft);
+    socket.on('huddle.signal', onSignal);
+
+    return () => {
+      socket.emit('huddle.leave', { channel_id: channel.id });
+      socket.off('huddle.peer_joined', onPeerJoined);
+      socket.off('huddle.peer_left', onPeerLeft);
+      socket.off('huddle.signal', onSignal);
+      peersRef.current.forEach((pc) => pc.close());
+      peersRef.current.clear();
+    };
+  }, [socket, channel.id, currentUser?.id]);
 
   // Live duration timer
   useEffect(() => {
