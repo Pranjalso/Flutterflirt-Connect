@@ -39,18 +39,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     <div className="h-screen w-full overflow-y-auto overflow-x-hidden bg-white text-slate-900 font-sans antialiased">
       {/* Sticky Glassmorphic Navbar */}
       <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/70">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-10">
-            <div className="flex items-center gap-2.5 cursor-pointer">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-600/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-6 md:gap-10 min-w-0">
+            <div className="flex items-center gap-2 cursor-pointer flex-shrink-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-600/20">
                 <Zap className="w-4 h-4" />
               </div>
-              <span className="font-bold text-lg tracking-tight text-slate-900">
+              <span className="font-bold text-base sm:text-lg tracking-tight text-slate-900 whitespace-nowrap">
                 FlutterFlirt <span className="text-indigo-600">Connect</span>
               </span>
             </div>
 
-            <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+            <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600">
               <a href="#features" className="hover:text-slate-900 transition-colors">
                 Product
               </a>
@@ -66,7 +66,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
             {user ? (
               <>
                 <button
@@ -95,13 +95,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <>
                 <button
                   onClick={() => onOpenAuth('login')}
-                  className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-indigo-600 transition-colors cursor-pointer"
+                  className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-indigo-600 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Sign In
                 </button>
                 <button
                   onClick={() => onOpenAuth('register')}
-                  className="px-5 py-2.5 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+                  className="px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-600/20 transition-all cursor-pointer whitespace-nowrap"
                 >
                   Get Started
                 </button>
