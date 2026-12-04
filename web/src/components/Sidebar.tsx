@@ -157,25 +157,14 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = ({
         </button>
       </div>
 
-      {/* Bottom Add + User Avatar */}
+      {/* Bottom Add Workspace */}
       <div className="flex flex-col items-center gap-3 pt-2">
         <button
           onClick={onOpenCreateWorkspace}
           title="Add a Workspace"
-          className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+          className="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-indigo-600 text-slate-300 hover:text-white border border-slate-700/70 flex items-center justify-center transition-all cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-        </button>
-
-        <button
-          onClick={onOpenProfile}
-          title="Your Profile"
-          className="relative cursor-pointer"
-        >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-500 text-white font-bold flex items-center justify-center text-xs shadow">
-            {currentUser?.full_name?.charAt(0)?.toUpperCase() || 'U'}
-          </div>
-          <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#0B0F19]" />
         </button>
       </div>
     </div>
@@ -282,13 +271,13 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
       </div>
 
       {/* Quick Slack Views: Huddles & Directories */}
-      <div className="px-2 pb-2 space-y-0.5 border-b border-slate-800 text-xs">
+      <div className="px-2 pb-2 space-y-0.5 border-b border-slate-800/80 text-xs">
         <button
           onClick={() => onSelectNav('huddles')}
           className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
             activeNav === 'huddles'
-              ? 'bg-indigo-600 text-white font-semibold'
-              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              ? 'bg-indigo-500/20 text-indigo-200 font-semibold border border-indigo-500/30'
+              : 'text-slate-300 hover:bg-slate-800/80 hover:text-white border border-transparent'
           }`}
         >
           <Headphones className="w-4 h-4" />
@@ -298,8 +287,8 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
           onClick={() => onSelectNav('directories')}
           className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
             activeNav === 'directories'
-              ? 'bg-indigo-600 text-white font-semibold'
-              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              ? 'bg-indigo-500/20 text-indigo-200 font-semibold border border-indigo-500/30'
+              : 'text-slate-300 hover:bg-slate-800/80 hover:text-white border border-transparent'
           }`}
         >
           <Users className="w-4 h-4" />

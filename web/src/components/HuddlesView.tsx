@@ -60,10 +60,10 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
             </button>
           </div>
 
-          <div className="w-full md:w-72 h-40 rounded-2xl bg-gradient-to-br from-indigo-600/80 via-indigo-700/80 to-violet-700/80 border border-white/15 p-4 flex flex-col justify-between shadow-2xl">
-            <div className="flex items-center justify-between text-xs text-white/80 font-semibold">
+          <div className="w-full md:w-72 h-40 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 p-4 flex flex-col justify-between shadow-inner">
+            <div className="flex items-center justify-between text-xs text-slate-300 font-semibold">
               <span># general</span>
-              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 rounded-full text-[10px]">
+              <span className="px-2 py-0.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 rounded-full text-[10px]">
                 Live Audio
               </span>
             </div>
@@ -71,13 +71,13 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
               {members.slice(0, 3).map((m) => (
                 <div
                   key={m.id}
-                  className="w-12 h-12 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-bold text-white text-base shadow"
+                  className="w-11 h-11 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center font-bold text-indigo-100 text-sm shadow-sm"
                 >
                   {m.full_name?.charAt(0) || 'U'}
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-center gap-2 text-[11px] text-white/70">
+            <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400">
               <Video className="w-3.5 h-3.5" />
               <span>Click Start a Huddle to begin</span>
             </div>
@@ -101,10 +101,10 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
                   <button
                     key={m.id}
                     onClick={() => onStartDM(m.id)}
-                    className="group rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 hover:border-indigo-300 overflow-hidden text-left transition-all shadow-sm cursor-pointer"
+                    className="group rounded-2xl bg-white hover:bg-slate-50/80 border border-slate-200/90 hover:border-indigo-300 overflow-hidden text-left transition-all shadow-sm hover:shadow-md cursor-pointer"
                   >
-                    <div className="h-24 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 flex items-center justify-center relative">
-                      <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white font-bold text-lg flex items-center justify-center shadow-lg">
+                    <div className="h-24 bg-gradient-to-br from-indigo-50 via-slate-50 to-violet-50 border-b border-slate-100 flex items-center justify-center relative">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-bold text-lg flex items-center justify-center shadow-md shadow-indigo-600/20 group-hover:scale-105 transition-transform">
                         {m.full_name?.charAt(0) || 'U'}
                       </div>
                     </div>
@@ -136,14 +136,14 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
           <h3 className="text-sm font-bold text-slate-900 mb-3">
             Channels <span className="font-normal text-slate-500">— jump into a team room</span>
           </h3>
-          <div className="space-y-1.5">
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm divide-y divide-slate-100 overflow-hidden">
             {publicChannels.map((ch) => (
               <button
                 key={ch.id}
                 onClick={() => onOpenChannel(ch)}
-                className="w-full p-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-between text-left transition-colors shadow-sm cursor-pointer"
+                className="w-full px-4 py-3 hover:bg-slate-50 flex items-center justify-between text-left transition-colors cursor-pointer"
               >
-                <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <span className="flex items-center gap-2 text-sm font-semibold text-slate-800">
                   <Hash className="w-4 h-4 text-slate-400" />
                   {ch.name}
                 </span>
