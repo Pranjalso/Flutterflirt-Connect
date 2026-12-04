@@ -18,6 +18,7 @@ interface HuddleWidgetProps {
   channel: Channel;
   currentUser: User | null;
   socket: Socket | null;
+  defaultExpanded?: boolean;
   onLeave: () => void;
 }
 
@@ -27,9 +28,10 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   channel,
   currentUser,
   socket,
+  defaultExpanded = false,
   onLeave,
 }) => {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);

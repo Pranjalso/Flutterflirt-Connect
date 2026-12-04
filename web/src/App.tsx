@@ -39,6 +39,7 @@ export const App: React.FC = () => {
   const [membersList, setMembersList] = useState<User[]>([]);
   const [starredIds, setStarredIds] = useState<string[]>([]);
   const [activeHuddle, setActiveHuddle] = useState<any | null>(null);
+  const [huddleDefaultExpanded, setHuddleDefaultExpanded] = useState(false);
   const [inWorkspace, setInWorkspace] = useState<boolean>(
     () => localStorage.getItem('ff_in_workspace') === 'true'
   );
@@ -637,7 +638,7 @@ export const App: React.FC = () => {
           currentUserId={user?.id}
           onStartHuddleInChannel={async (ch) => {
             setSelectedChannel(ch);
-            setActiveNav('home');
+            setHuddleDefaultExpanded(true);
             const h = await apiRequest(`/channels/${ch.id}/huddle/start`, { method: 'POST' });
             setActiveHuddle(h);
           }}
@@ -1008,7 +1009,11 @@ export const App: React.FC = () => {
           channel={selectedChannel}
           currentUser={user}
           socket={socketRef.current}
-          onLeave={handleToggleHuddle}
+          defaultExpanded={huddleDefaultExpanded}
+          onLeave={() => {
+            setHuddleDefaultExpanded(false);
+            handleToggleHuddle();
+          }}
         />
       )}
       </div>
