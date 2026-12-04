@@ -46,19 +46,19 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = ({
   const [showWsPopover, setShowWsPopover] = useState(false);
 
   return (
-    <div className="w-[72px] bg-[#190B1A] flex flex-col items-center py-3 border-r border-white/10 flex-shrink-0 select-none z-30 relative">
+    <div className="w-[72px] bg-[#0B0F19] flex flex-col items-center py-3 border-r border-slate-800 flex-shrink-0 select-none z-30 relative">
       {/* Top Active Workspace Icon */}
       <div className="relative mb-4">
         <button
           onClick={() => setShowWsPopover(!showWsPopover)}
           title={currentWorkspace?.name || 'Workspaces'}
-          className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-sm flex items-center justify-center shadow-lg ring-2 ring-white/20 hover:ring-white/50 transition-all cursor-pointer"
+          className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-white font-bold text-sm flex items-center justify-center shadow-lg ring-2 ring-indigo-400/40 hover:ring-indigo-400 transition-all cursor-pointer"
         >
           {currentWorkspace?.name?.slice(0, 2).toUpperCase() || 'FF'}
         </button>
 
         {showWsPopover && (
-          <div className="absolute left-14 top-0 w-56 bg-[#1F1221] border border-white/15 rounded-xl shadow-2xl py-2 z-50 text-white">
+          <div className="absolute left-14 top-0 w-56 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-2 z-50 text-white">
             <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Switch Workspace
             </div>
@@ -175,7 +175,7 @@ export const WorkspaceRail: React.FC<WorkspaceRailProps> = ({
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-500 text-white font-bold flex items-center justify-center text-xs shadow">
             {currentUser?.full_name?.charAt(0)?.toUpperCase() || 'U'}
           </div>
-          <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#190B1A]" />
+          <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-[#0B0F19]" />
         </button>
       </div>
     </div>
@@ -237,9 +237,9 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
   const dms = channels.filter((c) => (c.type === 'dm' || c.type === 'group_dm') && matchFilter(c));
 
   return (
-    <aside className="w-64 bg-[#231026] text-slate-300 flex flex-col h-full border-r border-white/10 flex-shrink-0 select-none">
+    <aside className="w-64 bg-[#111827] text-slate-300 flex flex-col h-full border-r border-slate-800 flex-shrink-0 select-none">
       {/* Workspace Header */}
-      <div className="h-12 border-b border-white/10 px-4 flex items-center justify-between">
+      <div className="h-12 border-b border-slate-800 px-4 flex items-center justify-between">
         <div className="min-w-0">
           <h1 className="font-bold text-white text-sm truncate">
             {currentWorkspace?.name || 'Workspace'}
@@ -282,13 +282,13 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
       </div>
 
       {/* Quick Slack Views: Huddles & Directories */}
-      <div className="px-2 pb-2 space-y-0.5 border-b border-white/10 text-xs">
+      <div className="px-2 pb-2 space-y-0.5 border-b border-slate-800 text-xs">
         <button
           onClick={() => onSelectNav('huddles')}
           className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
             activeNav === 'huddles'
-              ? 'bg-[#611F69] text-white font-semibold'
-              : 'text-slate-300 hover:bg-white/10 hover:text-white'
+              ? 'bg-indigo-600 text-white font-semibold'
+              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
           }`}
         >
           <Headphones className="w-4 h-4" />
@@ -298,8 +298,8 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
           onClick={() => onSelectNav('directories')}
           className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
             activeNav === 'directories'
-              ? 'bg-[#611F69] text-white font-semibold'
-              : 'text-slate-300 hover:bg-white/10 hover:text-white'
+              ? 'bg-indigo-600 text-white font-semibold'
+              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
           }`}
         >
           <Users className="w-4 h-4" />
@@ -326,8 +326,8 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
                   }}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     ch.id === selectedChannelId && activeNav === 'home'
-                      ? 'bg-[#1164A3] text-white'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate">
@@ -377,8 +377,8 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
                   }}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#1164A3] text-white shadow-sm'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <div className="flex items-center gap-2 truncate">
@@ -439,8 +439,8 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
                   }}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#1164A3] text-white shadow-sm'
-                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   }`}
                 >
                   <div className="flex items-center gap-2 truncate">
@@ -473,17 +473,17 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
       </div>
 
       {/* Profile & Logout Footer */}
-      <div className="p-2.5 bg-[#190B1A] border-t border-white/10 flex items-center justify-between">
+      <div className="p-2.5 bg-slate-900 border-t border-slate-800 flex items-center justify-between">
         <button
           onClick={onOpenProfile}
           title="Edit Profile & Status"
-          className="flex items-center gap-2.5 min-w-0 text-left hover:bg-white/10 p-1 rounded-lg transition-colors flex-1 cursor-pointer"
+          className="flex items-center gap-2.5 min-w-0 text-left hover:bg-slate-800/70 p-1 rounded-lg transition-colors flex-1 cursor-pointer"
         >
           <div className="relative">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-violet-500 text-white font-bold flex items-center justify-center text-xs">
               {currentUser?.full_name?.charAt(0) || 'U'}
             </div>
-            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#190B1A]" />
+            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-slate-900" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-white truncate">{currentUser?.full_name}</p>

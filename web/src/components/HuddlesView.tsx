@@ -23,17 +23,17 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
   const publicChannels = channels.filter((c) => c.type === 'public' || c.type === 'private');
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto bg-[#0F1117] text-slate-100">
+    <div className="flex-1 flex flex-col h-full overflow-y-auto bg-[#F8FAFC] text-slate-900">
       {/* Top Header */}
-      <div className="h-14 border-b border-slate-800 px-6 flex items-center justify-between flex-shrink-0">
-        <h2 className="font-bold text-base text-white flex items-center gap-2">
-          <Headphones className="w-4 h-4 text-emerald-400" />
+      <div className="h-14 border-b border-slate-200 bg-white px-6 flex items-center justify-between flex-shrink-0">
+        <h2 className="font-bold text-base text-slate-900 flex items-center gap-2">
+          <Headphones className="w-4 h-4 text-indigo-600" />
           <span>Huddles</span>
         </h2>
         {publicChannels[0] && (
           <button
             onClick={() => onStartHuddleInChannel(publicChannels[0])}
-            className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg border border-slate-700 transition-colors cursor-pointer"
+            className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
           >
             + New Huddle
           </button>
@@ -41,26 +41,26 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
       </div>
 
       <div className="p-6 space-y-8 max-w-6xl">
-        {/* Slack-style Dark Green Huddle Hero */}
-        <div className="rounded-2xl bg-gradient-to-r from-[#073B22] via-[#0A4A2B] to-[#0D3B2E] border border-emerald-800/60 p-8 flex flex-col md:flex-row items-center justify-between gap-8 shadow-xl">
+        {/* Indigo/Slate Huddle Hero */}
+        <div className="rounded-2xl bg-gradient-to-r from-[#0B0F19] via-indigo-950 to-slate-900 border border-slate-800 p-8 flex flex-col md:flex-row items-center justify-between gap-8 shadow-xl">
           <div className="max-w-lg">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Instantly connect over audio or video
             </h1>
-            <p className="text-sm text-emerald-100/80 mt-2.5 leading-relaxed">
+            <p className="text-sm text-slate-300 mt-2.5 leading-relaxed">
               Talk it out in real time on a huddle, with screen-sharing, expressive reactions,
               and a message thread that automatically saves for later reference.
             </p>
             <button
               onClick={() => publicChannels[0] && onStartHuddleInChannel(publicChannels[0])}
-              className="mt-5 px-5 py-2.5 bg-[#007a5a] hover:bg-[#148567] text-white text-sm font-semibold rounded-xl inline-flex items-center gap-2 shadow-lg transition-all cursor-pointer"
+              className="mt-5 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl inline-flex items-center gap-2 shadow-lg transition-all cursor-pointer"
             >
               <Headphones className="w-4 h-4" />
               <span>Start a Huddle</span>
             </button>
           </div>
 
-          <div className="w-full md:w-72 h-40 rounded-2xl bg-gradient-to-br from-purple-700/80 via-indigo-700/80 to-fuchsia-700/80 border border-white/15 p-4 flex flex-col justify-between shadow-2xl">
+          <div className="w-full md:w-72 h-40 rounded-2xl bg-gradient-to-br from-indigo-600/80 via-indigo-700/80 to-violet-700/80 border border-white/15 p-4 flex flex-col justify-between shadow-2xl">
             <div className="flex items-center justify-between text-xs text-white/80 font-semibold">
               <span># general</span>
               <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 rounded-full text-[10px]">
@@ -86,12 +86,12 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
 
         {/* Direct Messages Quick Huddle Cards */}
         <div>
-          <h3 className="text-sm font-bold text-white mb-1">
-            Direct messages <span className="font-normal text-slate-400">— Talk privately 1:1 with someone</span>
+          <h3 className="text-sm font-bold text-slate-900 mb-1">
+            Direct messages <span className="font-normal text-slate-500">— Talk privately 1:1 with someone</span>
           </h3>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
             {otherMembers.length === 0 ? (
-              <div className="text-xs text-slate-400 col-span-full">
+              <div className="text-xs text-slate-500 col-span-full">
                 Invite teammates to start 1:1 huddles and direct messages.
               </div>
             ) : (
@@ -101,28 +101,28 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
                   <button
                     key={m.id}
                     onClick={() => onStartDM(m.id)}
-                    className="group rounded-2xl bg-[#1A1D24] hover:bg-[#222630] border border-slate-800 hover:border-slate-700 overflow-hidden text-left transition-all cursor-pointer"
+                    className="group rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 hover:border-indigo-300 overflow-hidden text-left transition-all shadow-sm cursor-pointer"
                   >
-                    <div className="h-24 bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950 flex items-center justify-center relative">
+                    <div className="h-24 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 flex items-center justify-center relative">
                       <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white font-bold text-lg flex items-center justify-center shadow-lg">
                         {m.full_name?.charAt(0) || 'U'}
                       </div>
                     </div>
                     <div className="p-4 flex items-center justify-between">
                       <div>
-                        <div className="font-bold text-sm text-white flex items-center gap-1.5">
+                        <div className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
                           <span>{m.full_name}</span>
                           <span
                             className={`w-2 h-2 rounded-full ${
-                              isOnline ? 'bg-emerald-500' : 'bg-slate-500'
+                              isOnline ? 'bg-emerald-500' : 'bg-slate-400'
                             }`}
                           />
                         </div>
-                        <div className="text-xs text-slate-400 mt-0.5 capitalize">
+                        <div className="text-xs text-slate-500 mt-0.5 capitalize">
                           {m.presence || 'offline'}
                         </div>
                       </div>
-                      <MessageSquare className="w-4 h-4 text-slate-500 group-hover:text-indigo-400 transition-colors" />
+                      <MessageSquare className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
                     </div>
                   </button>
                 );
@@ -133,21 +133,21 @@ export const HuddlesView: React.FC<HuddlesViewProps> = ({
 
         {/* Channels Quick List */}
         <div>
-          <h3 className="text-sm font-bold text-white mb-3">
-            Channels <span className="font-normal text-slate-400">— jump into a team room</span>
+          <h3 className="text-sm font-bold text-slate-900 mb-3">
+            Channels <span className="font-normal text-slate-500">— jump into a team room</span>
           </h3>
           <div className="space-y-1.5">
             {publicChannels.map((ch) => (
               <button
                 key={ch.id}
                 onClick={() => onOpenChannel(ch)}
-                className="w-full p-3 rounded-xl bg-[#1A1D24] hover:bg-[#222630] border border-slate-800 flex items-center justify-between text-left transition-colors cursor-pointer"
+                className="w-full p-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-between text-left transition-colors shadow-sm cursor-pointer"
               >
-                <span className="flex items-center gap-2 text-sm font-semibold text-white">
+                <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <Hash className="w-4 h-4 text-slate-400" />
                   {ch.name}
                 </span>
-                <span className="text-xs text-emerald-400 font-medium">Open channel →</span>
+                <span className="text-xs text-indigo-600 font-semibold">Open channel →</span>
               </button>
             ))}
           </div>
