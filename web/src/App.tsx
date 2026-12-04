@@ -193,7 +193,7 @@ export const App: React.FC = () => {
 
     const wsUrl = import.meta.env.VITE_WS_URL || 'http://localhost:4100';
     const socket = io(wsUrl, {
-      auth: { token },
+      auth: (cb) => cb({ token: localStorage.getItem('access_token') || token }),
       transports: ['websocket', 'polling'],
     });
     socketRef.current = socket;
@@ -242,12 +242,18 @@ export const App: React.FC = () => {
       }, 3000);
     });
 
-    socket.on('presence.changed', () => {
+    socket.on('presence.changed', ({ user_id, presence }: { user_id?: string; presence?: string }) => {
+      if (user_id && presence) {
+        setMembersList((prev) =>
+          prev.map((m) => (m.id === user_id ? { ...m, presence: presence as User['presence'] } : m))
+        );
+      }
       if (currentWorkspace) {
         apiRequest<User[]>(`/workspaces/${currentWorkspace.id}/members`).then((members) => {
+          setMembersList(members);
           const online = members.filter((m) => m.presence === 'active').length;
           setOnlineCount(online || 1);
-        });
+        }).catch(() => {});
       }
     });
 

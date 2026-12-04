@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiRequest } from '../api';
 import { 
   Smile, 
   MessageSquare, 
@@ -169,18 +170,28 @@ export const MessageItem: React.FC<MessageItemProps> = ({
 
         {/* File attachments */}
         {message.files && message.files.length > 0 && (
-          <div className="mt-2 space-y-1.5">
+          <div className="mt-2 flex flex-wrap gap-2">
             {message.files.map((file) => (
-              <div
+              <button
                 key={file.id}
-                className="inline-flex items-center gap-2.5 px-3 py-2 border border-slate-200 rounded-xl bg-white text-xs text-slate-700 max-w-sm shadow-sm"
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await apiRequest<{ download_url: string }>(`/files/${file.id}/download`);
+                    if (res?.download_url) window.open(res.download_url, '_blank', 'noopener,noreferrer');
+                  } catch (err) {
+                    console.error('Failed to open file:', err);
+                  }
+                }}
+                className="inline-flex items-center gap-2.5 px-3 py-2 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 rounded-xl bg-white text-xs text-slate-700 max-w-sm shadow-sm transition-colors cursor-pointer"
+                title="Click to open/download file"
               >
                 <FileText className="w-4 h-4 text-indigo-500 flex-shrink-0" />
                 <span className="truncate font-medium">{file.filename}</span>
                 <span className="text-slate-400">
-                  ({Math.round(file.size_bytes / 1024)} KB)
+                  ({Math.max(1, Math.round((file.size_bytes || 0) / 1024))} KB)
                 </span>
-              </div>
+              </button>
             ))}
           </div>
         )}
