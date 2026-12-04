@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { Hash, Lock, Pin, Star, Headphones, BarChart2, Search, ArrowLeft, ArrowRight, UserPlus } from 'lucide-react';
+import { Hash, Lock, Pin, Star, Headphones, BarChart2, Search, ArrowLeft, ArrowRight, UserPlus, Menu } from 'lucide-react';
 import { apiRequest } from './api';
 import { Channel, Message, User, Workspace } from './types';
 import { WorkspaceRail, ChannelsSidebar } from './components/Sidebar';
@@ -63,6 +63,7 @@ export const App: React.FC = () => {
   const [showPins, setShowPins] = useState(false);
   const [showWorkspaceAdmin, setShowWorkspaceAdmin] = useState(false);
   const [activeProfileUser, setActiveProfileUser] = useState<User | null>(null);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [showHub, setShowHub] = useState(false);
   const [showPolls, setShowPolls] = useState(false);
   const [activeNav, setActiveNav] = useState<'home' | 'dms' | 'huddles' | 'directories'>('home');
@@ -547,18 +548,25 @@ export const App: React.FC = () => {
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#F8FAFC]">
       {/* Top Global Slack Bar */}
       <header className="h-11 bg-[#1E293B] border-b border-slate-700/70 px-3 flex items-center justify-between flex-shrink-0 select-none">
-        <div className="flex items-center gap-2 w-48">
+        <div className="flex items-center gap-1 md:w-48">
+          <button
+            onClick={() => setMobileSidebarOpen((v) => !v)}
+            title="Toggle navigation"
+            className="md:hidden p-1.5 text-slate-300 hover:text-white rounded-md hover:bg-white/10 cursor-pointer"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
           <button
             onClick={() => setActiveNav('home')}
             title="Home"
-            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/10 cursor-pointer"
+            className="hidden sm:inline-flex p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/10 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => setActiveNav('huddles')}
             title="Huddles"
-            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/10 cursor-pointer"
+            className="hidden sm:inline-flex p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/10 cursor-pointer"
           >
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -566,27 +574,38 @@ export const App: React.FC = () => {
 
         <button
           onClick={() => setShowSearch(true)}
-          className="flex-1 max-w-xl h-7 bg-white/15 hover:bg-white/20 border border-white/10 rounded-lg px-3 flex items-center justify-between text-xs text-slate-200 transition-colors cursor-pointer"
+          className="flex-1 max-w-xl h-7 bg-white/15 hover:bg-white/20 border border-white/10 rounded-lg px-2.5 sm:px-3 flex items-center justify-between text-xs text-slate-200 transition-colors cursor-pointer min-w-0"
         >
           <span className="flex items-center gap-2 truncate">
-            <Search className="w-3.5 h-3.5 text-slate-300" />
-            <span>Search {currentWorkspace?.name || 'Workspace'}</span>
+            <Search className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />
+            <span className="truncate">Search {currentWorkspace?.name || 'Workspace'}</span>
           </span>
-          <span className="text-[10px] text-slate-300 bg-black/25 px-1.5 py-0.5 rounded">⌘K</span>
+          <span className="hidden sm:inline text-[10px] text-slate-300 bg-black/25 px-1.5 py-0.5 rounded">⌘K</span>
         </button>
 
-        <div className="flex items-center justify-end gap-2 w-48">
+        <div className="flex items-center justify-end gap-2 md:w-48">
           <button
             onClick={() => setShowWorkspaceAdmin(true)}
-            className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold rounded-md flex items-center gap-1 cursor-pointer"
+            className="px-2 sm:px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold rounded-md flex items-center gap-1 cursor-pointer"
           >
             <UserPlus className="w-3 h-3" />
-            <span>Invite</span>
+            <span className="hidden sm:inline">Invite</span>
           </button>
         </div>
       </header>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden relative">
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 z-30 md:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+      )}
+      <div
+        className={`fixed inset-y-11 left-0 z-40 flex transition-transform duration-200 md:static md:inset-auto md:translate-x-0 ${
+          mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
       {/* 1. Left Workspace & Nav Rail */}
       <WorkspaceRail
         workspaces={workspaces}
@@ -637,6 +656,8 @@ export const App: React.FC = () => {
       />
 
       {/* 3. Main Center View (Huddles / Directories / Channel Chat) */}
+      </div>
+
       {activeNav === 'huddles' ? (
         <HuddlesView
           channels={channels}
@@ -685,7 +706,7 @@ export const App: React.FC = () => {
           onViewProfile={(u) => setActiveProfileUser(u)}
         />
       ) : (
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC]">
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC] min-w-0">
         {selectedChannel ? (
           <>
             {/* Top Channel Bar */}
