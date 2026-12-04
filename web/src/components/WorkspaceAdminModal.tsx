@@ -136,18 +136,18 @@ export const WorkspaceAdminModal: React.FC<WorkspaceAdminModalProps> = ({
               </button>
 
               {inviteToken && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs">
-                  <div className="font-semibold text-emerald-800 mb-1">Invite Token (valid 7 days):</div>
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-2">
+                  <div className="font-semibold text-emerald-800">Shareable Invite Link (valid 7 days):</div>
                   <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-emerald-200 font-mono text-[11px] break-all">
-                    <span>{inviteToken}</span>
+                    <span>{`${window.location.origin}/invite/${inviteToken}`}</span>
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard.writeText(inviteToken);
+                        navigator.clipboard.writeText(`${window.location.origin}/invite/${inviteToken}`);
                         setCopied(true);
                         setTimeout(() => setCopied(false), 2000);
                       }}
-                      className="text-indigo-600 hover:text-indigo-800 flex-shrink-0"
+                      className="text-indigo-600 hover:text-indigo-800 flex-shrink-0 cursor-pointer"
                     >
                       {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                     </button>

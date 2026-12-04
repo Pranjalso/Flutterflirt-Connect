@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { Hash, Lock, Pin, Star, Headphones, BarChart2 } from 'lucide-react';
+import { Hash, Lock, Pin, Star, Headphones, BarChart2, Search, ArrowLeft, ArrowRight, UserPlus } from 'lucide-react';
 import { apiRequest } from './api';
 import { Channel, Message, User, Workspace } from './types';
 import { WorkspaceRail, ChannelsSidebar } from './components/Sidebar';
@@ -20,6 +20,8 @@ import { WorkspaceAdminModal } from './components/WorkspaceAdminModal';
 import { ProfilePanel } from './components/ProfilePanel';
 import { CollaborationHubModal } from './components/CollaborationHubModal';
 import { PollsModal } from './components/PollsModal';
+import { HuddlesView } from './components/HuddlesView';
+import { DirectoriesView } from './components/DirectoriesView';
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -61,6 +63,12 @@ export const App: React.FC = () => {
   const [activeProfileUser, setActiveProfileUser] = useState<User | null>(null);
   const [showHub, setShowHub] = useState(false);
   const [showPolls, setShowPolls] = useState(false);
+  const [activeNav, setActiveNav] = useState<'home' | 'dms' | 'huddles' | 'directories'>('home');
+  const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(() => {
+    const m = window.location.pathname.match(/^\/invite\/([^/]+)/);
+    return m ? m[1] : null;
+  });
+  const [inviteError, setInviteError] = useState<string | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -357,10 +365,102 @@ export const App: React.FC = () => {
     setShowAuthModal(false);
   };
 
+  const acceptInvite = async (invToken: string) => {
+    try {
+      setInviteError(null);
+      const res = await apiRequest<{ workspace_id: string }>(`/invites/${invToken}/accept`, {
+        method: 'POST',
+      });
+      setPendingInviteToken(null);
+      window.history.replaceState({}, '', '/');
+      const me = await apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me');
+      setWorkspaces(me.workspaces || []);
+      const joined = (me.workspaces || []).find((w) => w.id === res.workspace_id) || me.workspaces?.[0];
+      if (joined) enterWorkspace(joined);
+    } catch (err: any) {
+      setInviteError(err.message || 'Invalid or expired invite link');
+    }
+  };
+
   if (loadingAuth) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-[#0B0F19] text-white">
         <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (pendingInviteToken) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-[#0B0F19] p-4">
+        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center border border-slate-200 space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+            <UserPlus className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-bold text-slate-900">Workspace Invitation</h2>
+          <p className="text-sm text-slate-600">
+            {token
+              ? `Signed in as ${user?.email || 'your account'}. Click below to join the workspace.`
+              : 'Sign in or create an account to accept this workspace invitation.'}
+          </p>
+          {inviteError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-600 text-xs rounded-xl">
+              {inviteError}
+            </div>
+          )}
+          {token ? (
+            <div className="flex flex-col gap-2 pt-2">
+              <button
+                onClick={() => acceptInvite(pendingInviteToken)}
+                className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl cursor-pointer"
+              >
+                Accept & Join Workspace
+              </button>
+              <button
+                onClick={() => {
+                  setPendingInviteToken(null);
+                  window.history.replaceState({}, '', '/');
+                }}
+                className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={() => {
+                  setAuthMode('login');
+                  setShowAuthModal(true);
+                }}
+                className="flex-1 py-2.5 border border-slate-300 text-slate-800 text-sm font-semibold rounded-xl cursor-pointer"
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => {
+                  setAuthMode('register');
+                  setShowAuthModal(true);
+                }}
+                className="flex-1 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl cursor-pointer"
+              >
+                Create Account
+              </button>
+            </div>
+          )}
+        </div>
+        {showAuthModal && (
+          <AuthModal
+            initialMode={authMode}
+            onClose={() => setShowAuthModal(false)}
+            onSuccess={(u, t) => {
+              setUser(u);
+              setToken(t);
+              setShowAuthModal(false);
+              acceptInvite(pendingInviteToken);
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -436,20 +536,81 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#F8FAFC]">
-      {/* 1. Left Workspace Dock (Slack Rail) */}
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#F8FAFC]">
+      {/* Top Global Slack Bar */}
+      <header className="h-11 bg-[#190B1A] border-b border-white/10 px-3 flex items-center justify-between flex-shrink-0 select-none">
+        <div className="flex items-center gap-2 w-48">
+          <button
+            onClick={() => setActiveNav('home')}
+            title="Home"
+            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/10 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={() => setActiveNav('huddles')}
+            title="Huddles"
+            className="p-1.5 text-slate-400 hover:text-white rounded-md hover:bg-white/10 cursor-pointer"
+          >
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <button
+          onClick={() => setShowSearch(true)}
+          className="flex-1 max-w-xl h-7 bg-white/15 hover:bg-white/20 border border-white/10 rounded-lg px-3 flex items-center justify-between text-xs text-slate-200 transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2 truncate">
+            <Search className="w-3.5 h-3.5 text-slate-300" />
+            <span>Search {currentWorkspace?.name || 'Workspace'}</span>
+          </span>
+          <span className="text-[10px] text-slate-300 bg-black/25 px-1.5 py-0.5 rounded">⌘K</span>
+        </button>
+
+        <div className="flex items-center justify-end gap-2 w-48">
+          <button
+            onClick={() => setShowWorkspaceAdmin(true)}
+            className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold rounded-md flex items-center gap-1 cursor-pointer"
+          >
+            <UserPlus className="w-3 h-3" />
+            <span>Invite</span>
+          </button>
+        </div>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
+      {/* 1. Left Workspace & Nav Rail */}
       <WorkspaceRail
         workspaces={workspaces}
         currentWorkspace={currentWorkspace}
-        onSelectWorkspace={setCurrentWorkspace}
+        currentUser={user}
+        activeNav={activeNav}
+        onSelectNav={(nav) => {
+          setActiveNav(nav);
+          if (nav === 'dms') {
+            const firstDm = channels.find((c) => c.type === 'dm' || c.type === 'group_dm');
+            if (firstDm) setSelectedChannel(firstDm);
+            else setShowDMModal(true);
+          }
+        }}
+        onSelectWorkspace={enterWorkspace}
         onOpenCreateWorkspace={() => setShowCreateWorkspace(true)}
+        onOpenNotifications={() => setShowNotifications(true)}
+        onOpenHub={() => setShowHub(true)}
+        onOpenProfile={() => {
+          setThreadMessage(null);
+          if (user) setActiveProfileUser(user);
+        }}
       />
 
       {/* 2. Channels & DMs Sidebar */}
       <ChannelsSidebar
         currentWorkspace={currentWorkspace}
         channels={channels}
+        starredIds={starredIds}
         selectedChannelId={selectedChannel?.id || null}
+        activeNav={activeNav}
+        onSelectNav={setActiveNav}
         onSelectChannel={setSelectedChannel}
         currentUser={user}
         onlineCount={onlineCount}
@@ -467,7 +628,55 @@ export const App: React.FC = () => {
         onLogout={handleLogout}
       />
 
-      {/* 3. Main Center Feed */}
+      {/* 3. Main Center View (Huddles / Directories / Channel Chat) */}
+      {activeNav === 'huddles' ? (
+        <HuddlesView
+          channels={channels}
+          members={membersList}
+          currentUserId={user?.id}
+          onStartHuddleInChannel={async (ch) => {
+            setSelectedChannel(ch);
+            setActiveNav('home');
+            const h = await apiRequest(`/channels/${ch.id}/huddle/start`, { method: 'POST' });
+            setActiveHuddle(h);
+          }}
+          onOpenChannel={(ch) => {
+            setSelectedChannel(ch);
+            setActiveNav('home');
+          }}
+          onStartDM={async (targetUserId) => {
+            if (!currentWorkspace) return;
+            const ch = await apiRequest<Channel>(`/workspaces/${currentWorkspace.id}/dms`, {
+              method: 'POST',
+              body: JSON.stringify({ user_ids: [targetUserId] }),
+            });
+            setChannels((prev) => (prev.some((c) => c.id === ch.id) ? prev : [ch, ...prev]));
+            setSelectedChannel(ch);
+            setActiveNav('home');
+          }}
+        />
+      ) : activeNav === 'directories' ? (
+        <DirectoriesView
+          members={membersList}
+          channels={channels}
+          currentUserId={user?.id}
+          onStartDM={async (targetUserId) => {
+            if (!currentWorkspace) return;
+            const ch = await apiRequest<Channel>(`/workspaces/${currentWorkspace.id}/dms`, {
+              method: 'POST',
+              body: JSON.stringify({ user_ids: [targetUserId] }),
+            });
+            setChannels((prev) => (prev.some((c) => c.id === ch.id) ? prev : [ch, ...prev]));
+            setSelectedChannel(ch);
+            setActiveNav('home');
+          }}
+          onSelectChannel={(ch) => {
+            setSelectedChannel(ch);
+            setActiveNav('home');
+          }}
+          onViewProfile={(u) => setActiveProfileUser(u)}
+        />
+      ) : (
       <main className="flex-1 flex flex-col h-full overflow-hidden bg-[#F8FAFC]">
         {selectedChannel ? (
           <>
@@ -633,6 +842,7 @@ export const App: React.FC = () => {
           </div>
         )}
       </main>
+      )}
 
       {/* 4. Slide-over Thread Panel */}
       {threadMessage && (
@@ -791,6 +1001,7 @@ export const App: React.FC = () => {
           onClose={() => setShowPolls(false)}
         />
       )}
+      </div>
     </div>
   );
 };
