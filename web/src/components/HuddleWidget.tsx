@@ -226,18 +226,45 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
     }
   };
 
+  const broadcastVideoTrack = async (track: MediaStreamTrack | null, stream: MediaStream | null) => {
+    for (const [peerId, pc] of peersRef.current.entries()) {
+      const sender = pc.getSenders().find((s) => s.track?.kind === 'video');
+      if (sender) {
+        await sender.replaceTrack(track);
+      } else if (track && stream) {
+        pc.addTrack(track, stream);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket?.emit('huddle.signal', {
+          channel_id: channel.id,
+          to: peerId,
+          signal: { type: 'offer', sdp: offer },
+        });
+      }
+    }
+  };
+
   const toggleScreen = async () => {
     if (screenOn) {
       screenStreamRef.current?.getTracks().forEach((t) => t.stop());
       screenStreamRef.current = null;
       setScreenOn(false);
+      const camTrack = camOn ? camStreamRef.current?.getVideoTracks()[0] || null : null;
+      await broadcastVideoTrack(camTrack, camStreamRef.current);
     } else {
       try {
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         screenStreamRef.current = stream;
         setScreenOn(true);
         setExpanded(true);
-        stream.getVideoTracks()[0].onended = () => setScreenOn(false);
+        const screenTrack = stream.getVideoTracks()[0];
+        screenTrack.onended = async () => {
+          setScreenOn(false);
+          screenStreamRef.current = null;
+          const camTrack = camOn ? camStreamRef.current?.getVideoTracks()[0] || null : null;
+          await broadcastVideoTrack(camTrack, camStreamRef.current);
+        };
+        await broadcastVideoTrack(screenTrack, stream);
         setTimeout(() => {
           if (screenVideoRef.current) screenVideoRef.current.srcObject = stream;
         }, 50);
