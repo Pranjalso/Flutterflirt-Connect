@@ -258,6 +258,16 @@ export const App: React.FC = () => {
       }
     });
 
+    socket.on('member.joined', () => {
+      if (currentWorkspace) {
+        apiRequest<User[]>(`/workspaces/${currentWorkspace.id}/members`).then((members) => {
+          setMembersList(members);
+          const online = members.filter((m) => m.presence === 'active').length;
+          setOnlineCount(online || 1);
+        }).catch(() => {});
+      }
+    });
+
     const heartbeatInterval = setInterval(() => {
       socket.emit('heartbeat');
     }, 30000);
