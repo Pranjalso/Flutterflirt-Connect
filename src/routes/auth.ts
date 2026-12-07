@@ -6,6 +6,8 @@ import { ah, conflict, unauthorized } from '../lib/errors';
 import { issueRefreshToken, revokeRefreshToken, rotateRefreshToken, signAccessToken } from '../lib/tokens';
 import { requireAuth, uid } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
+import { redis } from '../lib/redis';
+import { sendOtpEmail } from '../lib/mailer';
 
 const r = Router();
 const authLimiter = rateLimit({ prefix: 'auth', windowSec: 60, max: 10 });
@@ -92,6 +94,29 @@ r.patch('/me', requireAuth, ah(async (req, res) => {
     ...Object.values(b),
   ]);
   res.json(user);
+}));
+
+r.post('/send-otp', authLimiter, ah(async (req, res) => {
+  const { email } = z.object({ email: z.string().email() }).parse(req.body);
+  const norm = email.toLowerCase().trim();
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  await redis.set(`otp:${norm}`, code, 'EX', 600);
+  const sent = await sendOtpEmail({ to: norm, code });
+  res.json({ ok: true, email_sent: sent });
+}));
+
+r.post('/verify-otp', authLimiter, ah(async (req, res) => {
+  const { email, code } = z.object({
+    email: z.string().email(),
+    code: z.string().length(6),
+  }).parse(req.body);
+  const norm = email.toLowerCase().trim();
+  const saved = await redis.get(`otp:${norm}`);
+  if (!saved || saved !== code.trim()) {
+    throw unauthorized('Invalid or expired verification code');
+  }
+  await redis.del(`otp:${norm}`);
+  res.json({ verified: true });
 }));
 
 export default r;

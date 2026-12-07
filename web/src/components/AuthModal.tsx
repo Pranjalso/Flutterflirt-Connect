@@ -16,13 +16,42 @@ export const AuthModal: React.FC<AuthModalProps> = ({ initialMode = 'login', onC
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSentMsg, setOtpSentMsg] = useState<string | null>(null);
+
+  const handleSendOtp = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await apiRequest('/auth/send-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      setOtpStep(true);
+      setOtpSentMsg(`We sent a 6-digit verification code to ${email}`);
+    } catch (err: any) {
+      setError(err.message || 'Failed to send verification code');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!otpStep) {
+      await handleSendOtp();
+      return;
+    }
+
     setLoading(true);
     setError(null);
-
     try {
+      await apiRequest('/auth/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email, code: otpCode.trim() }),
+      });
+
       if (isLogin) {
         const res = await apiRequest('/auth/login', {
           method: 'POST',
@@ -157,12 +186,60 @@ export const AuthModal: React.FC<AuthModalProps> = ({ initialMode = 'login', onC
             </div>
           </div>
 
+          {otpStep && (
+            <div className="p-4 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-3">
+              <p className="text-xs text-indigo-900 font-medium">{otpSentMsg}</p>
+              <div>
+                <label className="block text-xs font-semibold tracking-wider text-slate-600 uppercase mb-1.5">
+                  6-Digit Verification Code
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="123456"
+                  className="w-full px-3.5 py-2.5 bg-white border border-indigo-200 rounded-xl text-center text-lg font-bold tracking-[0.35em] text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                />
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  onClick={() => { setOtpStep(false); setOtpCode(''); setError(null); }}
+                  className="text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
+                >
+                  ← Change details
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleSendOtp}
+                  className="text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer"
+                >
+                  Resend code
+                </button>
+              </div>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={loading}
             className="w-full py-3 px-4 mt-2 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white rounded-xl text-sm font-semibold tracking-wide transition-all shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
-            <span>{loading ? 'Authenticating...' : isLogin ? 'Sign In to Workspace' : 'Get Started'}</span>
+            <span>
+              {loading
+                ? otpStep
+                  ? 'Verifying...'
+                  : 'Sending code...'
+                : otpStep
+                ? isLogin
+                  ? 'Verify & Sign In'
+                  : 'Verify & Create Account'
+                : 'Send Verification Code'}
+            </span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
