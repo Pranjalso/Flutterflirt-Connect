@@ -1067,6 +1067,7 @@ export const App: React.FC = () => {
         <HuddleWidget
           channel={selectedChannel}
           currentUser={user}
+          members={membersList}
           socket={socketRef.current}
           defaultExpanded={huddleDefaultExpanded}
           onLeave={() => {

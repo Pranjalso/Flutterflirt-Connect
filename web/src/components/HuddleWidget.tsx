@@ -17,6 +17,7 @@ import { Channel, User } from '../types';
 interface HuddleWidgetProps {
   channel: Channel;
   currentUser: User | null;
+  members?: User[];
   socket: Socket | null;
   defaultExpanded?: boolean;
   onLeave: () => void;
@@ -27,6 +28,7 @@ const HUDDLE_EMOJIS = ['👍', '🎉', '❤️', '🔥'];
 export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   channel,
   currentUser,
+  members = [],
   socket,
   defaultExpanded = false,
   onLeave,
@@ -283,10 +285,10 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
             </div>
           </div>
 
-          {/* Video / Screen Stage */}
-          <div className="relative h-80 bg-[#0F172A] flex items-center justify-center p-6 gap-4">
+          {/* Video / Screen Stage (Google Meet Grid) */}
+          <div className={`relative min-h-[20rem] max-h-[28rem] overflow-y-auto bg-[#0F172A] p-6 grid gap-4 items-center justify-items-center ${remotePeers.length > 0 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
             {/* Floating Reactions */}
-            <div className="absolute top-4 right-6 flex gap-2 pointer-events-none">
+            <div className="absolute top-4 right-6 flex gap-2 pointer-events-none z-10">
               {floatingReactions.map((r) => (
                 <span key={r.id} className="text-2xl animate-bounce">
                   {r.emoji}
@@ -294,21 +296,74 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
               ))}
             </div>
 
-            {screenOn ? (
-              <video ref={screenVideoRef} autoPlay playsInline muted className="h-full rounded-xl border border-slate-700" />
-            ) : camOn ? (
-              <video ref={localVideoRef} autoPlay playsInline muted className="h-full rounded-xl border border-slate-700" />
-            ) : (
-              <div className="flex flex-col items-center gap-3">
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-bold text-2xl flex items-center justify-center shadow-lg ring-4 ring-emerald-500/30">
-                  {currentUser?.full_name?.charAt(0) || 'U'}
+            {/* Local User Tile */}
+            <div className="w-full h-64 rounded-2xl bg-slate-900/80 border border-slate-700/70 flex flex-col items-center justify-center p-4 overflow-hidden">
+              {screenOn ? (
+                <video ref={screenVideoRef} autoPlay playsInline muted className="h-full w-full object-contain rounded-xl" />
+              ) : camOn ? (
+                <video ref={localVideoRef} autoPlay playsInline muted className="h-full w-full object-cover rounded-xl" />
+              ) : (
+                <div className="flex flex-col items-center gap-3">
+                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-bold text-2xl flex items-center justify-center shadow-lg ring-4 ring-emerald-500/30">
+                    {currentUser?.full_name?.charAt(0) || 'U'}
+                  </div>
+                  <div className="text-sm font-semibold">{currentUser?.full_name} (You)</div>
+                  <div className="text-xs text-emerald-400">
+                    {micOn ? 'Microphone active' : 'Microphone muted'}
+                  </div>
                 </div>
-                <div className="text-sm font-semibold">{currentUser?.full_name}</div>
-                <div className="text-xs text-emerald-400">
-                  {micOn ? 'Microphone active' : 'Microphone muted'}
+              )}
+            </div>
+
+            {/* Remote Peer Tiles */}
+            {remotePeers.map((peer) => {
+              const peerUser = members.find((m) => m.id === peer.userId);
+              const peerName = peerUser?.full_name || 'Teammate';
+              const hasVideo = peer.stream && peer.stream.getVideoTracks().length > 0;
+              return (
+                <div
+                  key={peer.userId}
+                  className="w-full h-64 rounded-2xl bg-slate-900/80 border border-slate-700/70 flex flex-col items-center justify-center p-4 overflow-hidden relative"
+                >
+                  {peer.stream && (
+                    <audio
+                      autoPlay
+                      playsInline
+                      ref={(el) => {
+                        if (el && peer.stream && el.srcObject !== peer.stream) {
+                          el.srcObject = peer.stream;
+                        }
+                      }}
+                    />
+                  )}
+                  {hasVideo ? (
+                    <video
+                      autoPlay
+                      playsInline
+                      className="h-full w-full object-cover rounded-xl"
+                      ref={(el) => {
+                        if (el && peer.stream && el.srcObject !== peer.stream) {
+                          el.srcObject = peer.stream;
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-bold text-2xl flex items-center justify-center shadow-lg ring-4 ring-emerald-500/30">
+                        {peerName.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="text-sm font-semibold">{peerName}</div>
+                      <div className="text-xs text-emerald-400">Connected</div>
+                    </div>
+                  )}
+                  {hasVideo && (
+                    <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 text-xs font-medium text-white">
+                      {peerName}
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })}
           </div>
 
           {/* Bottom Controls */}
