@@ -14,6 +14,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
 }) => {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<'all' | 'mentions' | 'unread'>('all');
 
   useEffect(() => {
     apiRequest<NotificationItem[]>(`/workspaces/${workspaceId}/notifications`)
@@ -49,6 +50,22 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
           </div>
         </div>
 
+        <div className="flex items-center gap-1.5 px-4 py-2 bg-slate-50 border-b border-gray-200 text-xs font-medium">
+          {(['all', 'mentions', 'unread'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                tab === t
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-600 hover:bg-slate-200/70'
+              }`}
+            >
+              {t === 'all' ? 'All' : t === 'mentions' ? '@Mentions' : 'Unread'}
+            </button>
+          ))}
+        </div>
+
         <div className="max-h-96 overflow-y-auto divide-y divide-gray-100 p-2">
           {loading ? (
             <div className="p-8 text-center text-sm text-gray-400">Loading notifications...</div>
@@ -57,7 +74,13 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
               No recent notifications or mentions.
             </div>
           ) : (
-            notifications.map((n) => (
+            notifications
+              .filter((n) => {
+                if (tab === 'unread') return !n.read_at;
+                if (tab === 'mentions') return n.kind === 'mention' || n.kind === 'thread_reply';
+                return true;
+              })
+              .map((n) => (
               <div
                 key={n.id}
                 className={`p-3 rounded-lg hover:bg-gray-50 transition-colors ${
