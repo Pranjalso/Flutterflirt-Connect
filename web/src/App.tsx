@@ -703,6 +703,10 @@ export const App: React.FC = () => {
               method: 'POST',
               body: JSON.stringify({ user_ids: [targetUserId] }),
             });
+            if (!ch.dm_users || ch.dm_users.length === 0) {
+              const target = membersList.find((m) => m.id === targetUserId);
+              if (target) ch.dm_users = [{ id: target.id, full_name: target.full_name, avatar_url: target.avatar_url ?? null }];
+            }
             setChannels((prev) => (prev.some((c) => c.id === ch.id) ? prev : [ch, ...prev]));
             setSelectedChannel(ch);
             setActiveNav('home');
@@ -719,6 +723,10 @@ export const App: React.FC = () => {
               method: 'POST',
               body: JSON.stringify({ user_ids: [targetUserId] }),
             });
+            if (!ch.dm_users || ch.dm_users.length === 0) {
+              const target = membersList.find((m) => m.id === targetUserId);
+              if (target) ch.dm_users = [{ id: target.id, full_name: target.full_name, avatar_url: target.avatar_url ?? null }];
+            }
             setChannels((prev) => (prev.some((c) => c.id === ch.id) ? prev : [ch, ...prev]));
             setSelectedChannel(ch);
             setActiveNav('home');
@@ -745,8 +753,8 @@ export const App: React.FC = () => {
                     <Hash className="w-4 h-4 text-slate-500" />
                   )}
                   <span>
-                    {selectedChannel.type === 'dm'
-                      ? selectedChannel.dm_users?.map((u) => u.full_name).join(', ')
+                    {selectedChannel.type === 'dm' || selectedChannel.type === 'group_dm'
+                      ? selectedChannel.dm_users?.map((u) => u.full_name).join(', ') || selectedChannel.name || 'Direct Message'
                       : selectedChannel.name}
                   </span>
                 </h2>
