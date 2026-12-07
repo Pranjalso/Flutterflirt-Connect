@@ -435,6 +435,20 @@ export const App: React.FC = () => {
               >
                 Accept & Join Workspace
               </button>
+              {inviteError && (
+                <button
+                  onClick={() => {
+                    localStorage.removeItem('ff_access_token');
+                    localStorage.removeItem('ff_refresh_token');
+                    setToken(null);
+                    setUser(null);
+                    setInviteError(null);
+                  }}
+                  className="w-full py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl cursor-pointer"
+                >
+                  Sign out & switch account
+                </button>
+              )}
               <button
                 onClick={() => {
                   setPendingInviteToken(null);
