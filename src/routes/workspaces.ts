@@ -4,6 +4,7 @@ import { one, query, tx } from '../lib/db';
 import { ah, badRequest, notFound } from '../lib/errors';
 import { requireWorkspaceRole } from '../lib/access';
 import { hashToken, randomToken } from '../lib/tokens';
+import { sendInviteEmail } from '../lib/mailer';
 import { requireAuth, uid } from '../middleware/auth';
 import { emitToWorkspace, joinUserToChannel } from '../realtime/hub';
 import { getPresence } from '../realtime/presence';
@@ -125,7 +126,29 @@ r.post('/:wsId/invites', ah(async (req, res) => {
      VALUES ($1,$2,$3,$4,$5, now() + interval '7 days')`,
     [req.params.wsId, b.email ?? null, b.role, hashToken(token), uid(req)],
   );
-  res.status(201).json({ token, expires_in_days: 7 });
+
+  let emailSent = false;
+  if (b.email) {
+    const ws = await one<{ name: string }>(`SELECT name FROM workspaces WHERE id = $1`, [req.params.wsId]);
+    const inviter = await one<{ full_name: string }>(`SELECT full_name FROM users WHERE id = $1`, [uid(req)]);
+    const frontendOrigin =
+      (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).find((s) => s && s !== '*') ||
+      'http://localhost:3000';
+    const inviteUrl = `${frontendOrigin.replace(/\/$/, '')}/invite/${token}`;
+    try {
+      emailSent = await sendInviteEmail({
+        to: b.email,
+        workspaceName: ws?.name || 'Workspace',
+        inviterName: inviter?.full_name || 'A teammate',
+        inviteUrl,
+        role: b.role,
+      });
+    } catch (err) {
+      req.log?.error({ err }, 'Failed to send invite email');
+    }
+  }
+
+  res.status(201).json({ token, expires_in_days: 7, email_sent: emailSent });
 }));
 
 export const inviteRouter = Router();
