@@ -96,7 +96,11 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
       return pc;
     };
 
-    socket.emit('huddle.join', { channel_id: channel.id });
+    const joinRoom = () => {
+      socket.emit('huddle.join', { channel_id: channel.id });
+    };
+    if (socket.connected) joinRoom();
+    socket.on('connect', joinRoom);
 
     const onPeerJoined = ({ user_id }: { user_id: string }) => {
       if (user_id === currentUser?.id) return;
@@ -145,6 +149,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
 
     return () => {
       socket.emit('huddle.leave', { channel_id: channel.id });
+      socket.off('connect', joinRoom);
       socket.off('huddle.peers', onPeers);
       socket.off('huddle.peer_joined', onPeerJoined);
       socket.off('huddle.peer_left', onPeerLeft);
