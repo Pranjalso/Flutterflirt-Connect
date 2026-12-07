@@ -6,7 +6,6 @@ import {
   Search,
   Bell,
   LogOut,
-  Layers,
   MessageSquare,
   Home,
   Headphones,

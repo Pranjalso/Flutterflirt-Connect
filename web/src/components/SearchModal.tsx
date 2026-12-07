@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, X, MessageSquare, Hash } from 'lucide-react';
+import { Search, X, Hash } from 'lucide-react';
 import { apiRequest } from '../api';
 
 interface SearchModalProps {

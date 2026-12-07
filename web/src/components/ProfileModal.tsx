@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Smile, User as UserIcon } from 'lucide-react';
+import { X, User as UserIcon } from 'lucide-react';
 import { apiRequest } from '../api';
 import { User } from '../types';
 

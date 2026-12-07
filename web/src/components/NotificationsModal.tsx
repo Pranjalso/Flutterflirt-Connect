@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, X, Check, MessageSquare } from 'lucide-react';
+import { Bell, X } from 'lucide-react';
 import { apiRequest } from '../api';
 import { NotificationItem } from '../types';
 

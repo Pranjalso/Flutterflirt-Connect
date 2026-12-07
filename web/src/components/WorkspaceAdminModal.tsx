@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, UserPlus, Webhook, Copy, Check } from 'lucide-react';
 import { apiRequest } from '../api';
-import { Channel, User } from '../types';
+import { Channel } from '../types';
 
 interface WorkspaceAdminModalProps {
   workspaceId: string;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Headphones, Hash, Video, Users, MessageSquare } from 'lucide-react';
+import { Headphones, Hash, Video, MessageSquare } from 'lucide-react';
 import { Channel, User } from '../types';
 
 interface HuddlesViewProps {
