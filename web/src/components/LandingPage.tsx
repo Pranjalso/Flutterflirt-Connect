@@ -113,22 +113,29 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* Logged-In Workspace Launcher */}
       {user ? (
-        <section className="relative overflow-hidden bg-[#0B0F19] text-white pt-16 pb-24 px-6">
-          {/* Subtle Ambient Glow */}
-          <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[720px] h-[340px] bg-indigo-600/20 blur-[120px] rounded-full" />
-
+        <section className="relative bg-[#0F172A] text-white pt-14 pb-20 px-4 sm:px-6 border-b border-slate-800">
           <div className="relative max-w-5xl mx-auto">
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 mb-4 text-xs font-medium text-indigo-300 bg-indigo-500/10 border border-indigo-400/20 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Signed in as {user.email}
+            <div className="mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 mb-3 text-xs font-medium text-slate-300 bg-slate-800/80 border border-slate-700 rounded-md">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  {user.email}
+                </div>
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                  Your Workspaces
+                </h1>
+                <p className="text-slate-400 mt-1.5 text-sm sm:text-base">
+                  Select a workspace to open channels, direct messages, and huddles.
+                </p>
               </div>
-              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white">
-                Welcome back 👋
-              </h1>
-              <p className="text-slate-300 mt-3 text-base sm:text-lg max-w-xl mx-auto">
-                Choose a workspace to launch your channels, threads, and realtime conversations.
-              </p>
+              {onCreateWorkspace && (
+                <button
+                  onClick={onCreateWorkspace}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+                >
+                  + New Workspace
+                </button>
+              )}
             </div>
 
             <div className="grid md:grid-cols-12 gap-6 items-start">
