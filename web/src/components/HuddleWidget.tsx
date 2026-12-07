@@ -261,14 +261,26 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-bold text-sm">Huddle in #{channel.name || 'DM'}</span>
               <span className="text-xs text-slate-400 font-mono">{formatTime(seconds)}</span>
+              <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-medium">
+                {1 + remotePeers.length} in meeting
+              </span>
             </div>
-            <button
-              onClick={() => setExpanded(false)}
-              title="Minimize Huddle"
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/60 cursor-pointer"
-            >
-              <Minimize2 className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => navigator.clipboard?.writeText(window.location.href)}
+                title="Copy meeting link"
+                className="px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
+              >
+                Copy Link
+              </button>
+              <button
+                onClick={() => setExpanded(false)}
+                title="Minimize Huddle"
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/60 cursor-pointer"
+              >
+                <Minimize2 className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {/* Video / Screen Stage */}
