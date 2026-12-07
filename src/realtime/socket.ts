@@ -80,10 +80,15 @@ export function createRealtime(http: HttpServer) {
     });
 
     // Huddle realtime events (join/leave, reactions, WebRTC signaling)
-    socket.on('huddle.join', (p: { channel_id?: string }) => {
+    socket.on('huddle.join', async (p: { channel_id?: string }) => {
       if (!p?.channel_id) return;
-      socket.join(`huddle:${p.channel_id}`);
-      socket.to(`huddle:${p.channel_id}`).emit('huddle.peer_joined', {
+      const room = `huddle:${p.channel_id}`;
+      const existing = await io.in(room).fetchSockets();
+      const peerIds = [...new Set(existing.map((s) => (s.data as { userId?: string })?.userId).filter(Boolean))]
+        .filter((id) => id !== userId);
+      socket.join(room);
+      socket.emit('huddle.peers', { channel_id: p.channel_id, peers: peerIds });
+      socket.to(room).emit('huddle.peer_joined', {
         channel_id: p.channel_id,
         user_id: userId,
       });

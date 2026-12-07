@@ -127,12 +127,23 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
       }
     };
 
+    const onPeers = (p: { channel_id: string; peers: string[] }) => {
+      if (p.channel_id !== channel.id || !Array.isArray(p.peers)) return;
+      p.peers.forEach((peerId) => {
+        if (peerId && peerId !== currentUser?.id) {
+          onPeerJoined({ user_id: peerId });
+        }
+      });
+    };
+
+    socket.on('huddle.peers', onPeers);
     socket.on('huddle.peer_joined', onPeerJoined);
     socket.on('huddle.peer_left', onPeerLeft);
     socket.on('huddle.signal', onSignal);
 
     return () => {
       socket.emit('huddle.leave', { channel_id: channel.id });
+      socket.off('huddle.peers', onPeers);
       socket.off('huddle.peer_joined', onPeerJoined);
       socket.off('huddle.peer_left', onPeerLeft);
       socket.off('huddle.signal', onSignal);
