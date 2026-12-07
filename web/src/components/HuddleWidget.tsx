@@ -105,7 +105,8 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
     const onPeerJoined = ({ user_id }: { user_id: string }) => {
       if (user_id === currentUser?.id) return;
       setRemotePeers((prev) => (prev.some((p) => p.userId === user_id) ? prev : [...prev, { userId: user_id }]));
-      createPeer(user_id, true);
+      const isInitiator = (currentUser?.id || '') < user_id;
+      createPeer(user_id, isInitiator);
     };
 
     const onPeerLeft = ({ user_id }: { user_id: string }) => {
