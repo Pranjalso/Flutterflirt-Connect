@@ -16,6 +16,28 @@ function getTransporter() {
 }
 
 async function sendEmail(opts: { to: string; subject: string; text: string; html: string }): Promise<boolean> {
+  const brevoKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.SMTP_USER || 'systemnotify00@gmail.com';
+  const senderName = 'FlutterFlirt Connect';
+
+  if (brevoKey) {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': brevoKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: opts.to }],
+        subject: opts.subject,
+        textContent: opts.text,
+        htmlContent: opts.html,
+      }),
+    });
+    return res.ok;
+  }
+
   const resendKey = process.env.RESEND_API_KEY;
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'FlutterFlirt Connect <onboarding@resend.dev>';
 
