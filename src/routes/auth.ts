@@ -119,4 +119,84 @@ r.post('/verify-otp', authLimiter, ah(async (req, res) => {
   res.json({ verified: true });
 }));
 
+r.get('/google', (_req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const publicUrl = (process.env.PUBLIC_URL || 'http://localhost:4100').replace(/\/$/, '');
+  if (!clientId) {
+    res.status(501).json({ error: 'GOOGLE_CLIENT_ID is not configured' });
+    return;
+  }
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: `${publicUrl}/api/v1/auth/google/callback`,
+    response_type: 'code',
+    scope: 'openid email profile',
+    prompt: 'select_account',
+  });
+  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+r.get('/google/callback', ah(async (req, res) => {
+  const code = String(req.query.code || '');
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const publicUrl = (process.env.PUBLIC_URL || 'http://localhost:4100').replace(/\/$/, '');
+  const frontendOrigin =
+    (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).find((s) => s && s !== '*') ||
+    'http://localhost:3000';
+
+  if (!code || !clientId || !clientSecret) {
+    res.redirect(`${frontendOrigin}/?auth_error=google_oauth_failed`);
+    return;
+  }
+
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: `${publicUrl}/api/v1/auth/google/callback`,
+      grant_type: 'authorization_code',
+    }),
+  });
+  const tokenData = (await tokenRes.json()) as { access_token?: string };
+  if (!tokenData.access_token) {
+    res.redirect(`${frontendOrigin}/?auth_error=google_token_failed`);
+    return;
+  }
+
+  const profileRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` },
+  });
+  const profile = (await profileRes.json()) as { email?: string; name?: string; picture?: string };
+  if (!profile.email) {
+    res.redirect(`${frontendOrigin}/?auth_error=google_email_missing`);
+    return;
+  }
+
+  const normEmail = profile.email.toLowerCase().trim();
+  let user = await one<{ id: string; email: string }>(
+    `SELECT id, email FROM users WHERE lower(email) = $1`,
+    [normEmail],
+  );
+  if (!user) {
+    const randomPass = await bcrypt.hash(Math.random().toString(36) + Date.now(), 10);
+    user = await one<{ id: string; email: string }>(
+      `INSERT INTO users (email, password_hash, full_name, display_name, avatar_url)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, email`,
+      [normEmail, randomPass, profile.name || normEmail.split('@')[0], profile.name || normEmail.split('@')[0], profile.picture || null],
+    );
+  }
+
+  const tokens = await session(user!, req.headers['user-agent']);
+  const redirectParams = new URLSearchParams({
+    access_token: tokens.accessToken,
+    refresh_token: tokens.refreshToken,
+  });
+  res.redirect(`${frontendOrigin}/?${redirectParams.toString()}`);
+}));
+
 export default r;

@@ -26,7 +26,18 @@ import { HuddleWidget } from './components/HuddleWidget';
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(localStorage.getItem('ff_access_token'));
+  const [token, setToken] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const access = params.get('access_token');
+    const refresh = params.get('refresh_token');
+    if (access) {
+      localStorage.setItem('ff_access_token', access);
+      if (refresh) localStorage.setItem('ff_refresh_token', refresh);
+      window.history.replaceState({}, '', window.location.pathname);
+      return access;
+    }
+    return localStorage.getItem('ff_access_token');
+  });
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
