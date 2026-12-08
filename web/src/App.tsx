@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { Hash, Lock, Pin, Star, Headphones, BarChart2, Search, ArrowLeft, ArrowRight, UserPlus, Menu } from 'lucide-react';
+import { Hash, Lock, Pin, Star, Headphones, BarChart2, Search, ArrowLeft, ArrowRight, UserPlus, Menu, Shield } from 'lucide-react';
 import { apiRequest } from './api';
 import { Channel, Message, User, Workspace } from './types';
 import { WorkspaceRail, ChannelsSidebar } from './components/Sidebar';
@@ -23,6 +23,7 @@ import { PollsModal } from './components/PollsModal';
 import { HuddlesView } from './components/HuddlesView';
 import { DirectoriesView } from './components/DirectoriesView';
 import { HuddleWidget } from './components/HuddleWidget';
+import { AdminConsoleModal } from './components/AdminConsoleModal';
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -75,6 +76,7 @@ export const App: React.FC = () => {
   const [showWorkspaceAdmin, setShowWorkspaceAdmin] = useState(false);
   const [activeProfileUser, setActiveProfileUser] = useState<User | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [showAdminConsole, setShowAdminConsole] = useState(false);
   const [showHub, setShowHub] = useState(false);
   const [showPolls, setShowPolls] = useState(false);
   const [activeNav, setActiveNav] = useState<'home' | 'dms' | 'huddles' | 'directories'>('home');
@@ -620,6 +622,14 @@ export const App: React.FC = () => {
 
         <div className="flex items-center justify-end gap-2 md:w-48">
           <button
+            onClick={() => setShowAdminConsole(true)}
+            className="px-2 sm:px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold rounded-md flex items-center gap-1 cursor-pointer"
+            title="Admin Console"
+          >
+            <Shield className="w-3 h-3" />
+            <span className="hidden sm:inline">Admin</span>
+          </button>
+          <button
             onClick={() => setShowWorkspaceAdmin(true)}
             className="px-2 sm:px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold rounded-md flex items-center gap-1 cursor-pointer"
           >
@@ -1088,6 +1098,17 @@ export const App: React.FC = () => {
         />
       )}
       </div>
+      {showAdminConsole && currentWorkspace && (
+        <AdminConsoleModal
+          workspace={currentWorkspace}
+          currentUser={user}
+          onClose={() => setShowAdminConsole(false)}
+          onWorkspaceUpdated={(ws) => {
+            setCurrentWorkspace(ws);
+            setWorkspaces((prev) => prev.map((w) => (w.id === ws.id ? ws : w)));
+          }}
+        />
+      )}
     </div>
   );
 };

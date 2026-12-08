@@ -91,4 +91,74 @@ r.post('/workspaces/:wsId/ai/summarize', ah(async (req, res) => {
   res.json({ summary });
 }));
 
+r.patch('/workspaces/:wsId/settings', ah(async (req, res) => {
+  await requireWorkspaceRole(uid(req), req.params.wsId, 'admin');
+  const { name } = z.object({ name: z.string().min(2).max(80) }).parse(req.body);
+  const ws = await one(`UPDATE workspaces SET name = $1 WHERE id = $2 RETURNING *`, [name.trim(), req.params.wsId]);
+  await query(
+    `INSERT INTO audit_logs (workspace_id, actor_id, action, target_type, target_id, meta)
+     VALUES ($1,$2,'workspace.updated','workspace',$2,$3)`,
+    [req.params.wsId, uid(req), JSON.stringify({ name: name.trim() })],
+  );
+  res.json(ws);
+}));
+
+r.get('/workspaces/:wsId/invites', ah(async (req, res) => {
+  await requireWorkspaceRole(uid(req), req.params.wsId, 'admin');
+  const rows = await query(
+    `SELECT i.id, i.email, i.role, i.expires_at, i.created_at, u.full_name AS invited_by_name
+     FROM invites i
+     LEFT JOIN users u ON u.id = i.invited_by
+     WHERE i.workspace_id = $1 AND i.accepted_at IS NULL
+     ORDER BY i.created_at DESC LIMIT 50`,
+    [req.params.wsId],
+  );
+  res.json(rows);
+}));
+
+r.delete('/workspaces/:wsId/invites/:inviteId', ah(async (req, res) => {
+  await requireWorkspaceRole(uid(req), req.params.wsId, 'admin');
+  await query(`DELETE FROM invites WHERE id = $1 AND workspace_id = $2`, [req.params.inviteId, req.params.wsId]);
+  res.status(204).end();
+}));
+
+r.patch('/workspaces/:wsId/members/:userId/role', ah(async (req, res) => {
+  await requireWorkspaceRole(uid(req), req.params.wsId, 'owner');
+  const { role } = z.object({ role: z.enum(['admin', 'member', 'guest']) }).parse(req.body);
+  await query(
+    `UPDATE workspace_members SET role = $1 WHERE workspace_id = $2 AND user_id = $3 AND role <> 'owner'`,
+    [role, req.params.wsId, req.params.userId],
+  );
+  await query(
+    `INSERT INTO audit_logs (workspace_id, actor_id, action, target_type, target_id, meta)
+     VALUES ($1,$2,'member.role_updated','user',$3,$4)`,
+    [req.params.wsId, uid(req), req.params.userId, JSON.stringify({ role })],
+  );
+  res.json({ ok: true, role });
+}));
+
+r.get('/workspaces/:wsId/admin/channels', ah(async (req, res) => {
+  await requireWorkspaceRole(uid(req), req.params.wsId, 'admin');
+  const rows = await query(
+    `SELECT c.id, c.name, c.type, c.archived_at, c.created_at,
+            (SELECT count(*)::int FROM channel_members cm WHERE cm.channel_id = c.id) AS member_count
+     FROM channels c
+     WHERE c.workspace_id = $1 AND c.type IN ('public','private')
+     ORDER BY c.created_at ASC`,
+    [req.params.wsId],
+  );
+  res.json(rows);
+}));
+
+r.post('/workspaces/:wsId/admin/channels/:channelId/archive', ah(async (req, res) => {
+  await requireWorkspaceRole(uid(req), req.params.wsId, 'admin');
+  const { archived } = z.object({ archived: z.boolean() }).parse(req.body);
+  const ch = await one(
+    `UPDATE channels SET archived_at = CASE WHEN $1 THEN now() ELSE NULL END
+     WHERE id = $2 AND workspace_id = $3 RETURNING id, name, archived_at`,
+    [archived, req.params.channelId, req.params.wsId],
+  );
+  res.json(ch);
+}));
+
 export default r;
