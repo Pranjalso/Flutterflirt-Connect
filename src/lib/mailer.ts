@@ -50,12 +50,7 @@ export async function sendInviteEmail(opts: {
   inviteUrl: string;
   role: string;
 }): Promise<boolean> {
-  const transporter = getTransporter();
-  if (!transporter) return false;
-
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
-  await transporter.sendMail({
-    from,
+  return sendEmail({
     to: opts.to,
     subject: `${opts.inviterName} invited you to join ${opts.workspaceName} on FlutterFlirt Connect`,
     text: `${opts.inviterName} invited you to join ${opts.workspaceName} as a ${opts.role}.\n\nAccept your invite here:\n${opts.inviteUrl}\n\nThis link expires in 7 days.`,
@@ -89,12 +84,7 @@ export async function sendInviteEmail(opts: {
 }
 
 export async function sendOtpEmail(opts: { to: string; code: string }): Promise<boolean> {
-  const transporter = getTransporter();
-  if (!transporter) return false;
-
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
-  await transporter.sendMail({
-    from,
+  return sendEmail({
     to: opts.to,
     subject: `${opts.code} is your FlutterFlirt Connect verification code`,
     text: `Your FlutterFlirt Connect verification code is: ${opts.code}\n\nThis code expires in 10 minutes.`,
