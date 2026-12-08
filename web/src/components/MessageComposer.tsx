@@ -107,17 +107,37 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
         }),
       });
 
-      // Direct PUT to upload URL
-      await fetch(urlRes.upload_url, {
-        method: 'PUT',
-        body: file,
-        headers: {
-          'Content-Type': file.type || 'application/octet-stream',
-        },
-      }).catch(() => {});
+      // Direct PUT to upload URL, with automatic local-upload fallback if S3/MinIO is unavailable
+      let uploadedToS3 = false;
+      try {
+        const putRes = await fetch(urlRes.upload_url, {
+          method: 'PUT',
+          body: file,
+          headers: {
+            'Content-Type': file.type || 'application/octet-stream',
+          },
+        });
+        if (putRes.ok) {
+          await apiRequest(`/files/${urlRes.file_id}/complete`, { method: 'POST' });
+          uploadedToS3 = true;
+        }
+      } catch {
+        // S3/MinIO unreachable — fall back to local-upload below
+      }
 
-      // Complete upload
-      await apiRequest(`/files/${urlRes.file_id}/complete`, { method: 'POST' }).catch(() => {});
+      if (!uploadedToS3) {
+        const apiBase = import.meta.env.VITE_API_URL || '/api/v1';
+        const token = localStorage.getItem('ff_access_token');
+        const localRes = await fetch(`${apiBase}/files/${urlRes.file_id}/local-upload`, {
+          method: 'PUT',
+          body: file,
+          headers: {
+            'Content-Type': file.type || 'application/octet-stream',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        if (!localRes.ok) throw new Error('Local file upload failed');
+      }
 
       setAttachedFiles((prev) => [...prev, { id: urlRes.file_id, name: file.name }]);
     } catch (err: any) {

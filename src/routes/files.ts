@@ -1,5 +1,7 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { HeadObjectCommand } from '@aws-sdk/client-s3';
 import { z } from 'zod';
 import { config } from '../config';
@@ -89,6 +91,59 @@ r.get('/files/:id', ah(async (req, res) => {
     size_bytes: f.size_bytes,
     url: await presignDownload(f.storage_key, f.filename),
   });
+}));
+
+r.put(
+  '/files/:id/local-upload',
+  express.raw({ type: '*/*', limit: '25mb' }),
+  ah(async (req, res) => {
+    const f = await one(`SELECT * FROM files WHERE id = $1 AND uploader_id = $2`, [req.params.id, uid(req)]);
+    if (!f) throw notFound('File not found');
+    const dir = path.resolve(process.cwd(), 'uploads');
+    fs.mkdirSync(dir, { recursive: true });
+    const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body || '');
+    fs.writeFileSync(path.join(dir, f.id), buf);
+    await one(`UPDATE files SET status = 'ready', size_bytes = $2 WHERE id = $1`, [f.id, buf.length]);
+    res.json({ file_id: f.id, status: 'ready' });
+  }),
+);
+
+r.get('/files/:id/raw', ah(async (req, res) => {
+  const f = await one(
+    `SELECT f.*, m.channel_id FROM files f LEFT JOIN messages m ON m.id = f.message_id WHERE f.id = $1`,
+    [req.params.id],
+  );
+  if (!f) throw notFound('File not found');
+  if (f.channel_id) await requireChannelAccess(uid(req), f.channel_id);
+  else if (f.uploader_id !== uid(req)) throw forbidden();
+
+  const localPath = path.resolve(process.cwd(), 'uploads', f.id);
+  if (fs.existsSync(localPath)) {
+    res.setHeader('Content-Type', f.mime_type || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(f.filename)}"`);
+    fs.createReadStream(localPath).pipe(res);
+    return;
+  }
+  const url = await presignDownload(f.storage_key, f.filename);
+  res.redirect(url);
+}));
+
+r.get('/files/:id/download', ah(async (req, res) => {
+  const f = await one(
+    `SELECT f.*, m.channel_id FROM files f LEFT JOIN messages m ON m.id = f.message_id WHERE f.id = $1`,
+    [req.params.id],
+  );
+  if (!f) throw notFound('File not found');
+  if (f.channel_id) await requireChannelAccess(uid(req), f.channel_id);
+  else if (f.uploader_id !== uid(req)) throw forbidden();
+
+  const localPath = path.resolve(process.cwd(), 'uploads', f.id);
+  if (fs.existsSync(localPath)) {
+    const publicUrl = (process.env.PUBLIC_URL || 'http://localhost:4100').replace(/\/$/, '');
+    res.json({ download_url: `${publicUrl}/api/v1/files/${f.id}/raw` });
+    return;
+  }
+  res.json({ download_url: await presignDownload(f.storage_key, f.filename) });
 }));
 
 export default r;
