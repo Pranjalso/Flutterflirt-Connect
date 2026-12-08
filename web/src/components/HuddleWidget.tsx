@@ -301,8 +301,14 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
             </div>
             <div className="flex items-center gap-1.5">
               <button
-                onClick={() => navigator.clipboard?.writeText(window.location.href)}
-                title="Copy meeting link"
+                onClick={(e) => {
+                  const url = `${window.location.origin}/?huddle=${channel.id}`;
+                  navigator.clipboard?.writeText(url);
+                  const btn = e.currentTarget;
+                  btn.textContent = 'Copied!';
+                  setTimeout(() => { btn.textContent = 'Copy Link'; }, 2000);
+                }}
+                title="Copy huddle link"
                 className="px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
               >
                 Copy Link
