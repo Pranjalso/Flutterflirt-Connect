@@ -19,6 +19,12 @@ import { requireAuth, uid } from '../middleware/auth';
  * 4. POST /channels/:id/messages with file_ids: [file_id]
  */
 const r = Router();
+r.use((req, _res, next) => {
+  if (!req.headers.authorization && typeof req.query.token === 'string' && req.query.token) {
+    req.headers.authorization = `Bearer ${req.query.token}`;
+  }
+  next();
+});
 r.use(requireAuth);
 
 const BLOCKED = /\.(exe|bat|cmd|msi|scr|js|vbs|ps1)$/i;
@@ -140,7 +146,8 @@ r.get('/files/:id/download', ah(async (req, res) => {
   const localPath = path.resolve(process.cwd(), 'uploads', f.id);
   if (fs.existsSync(localPath)) {
     const publicUrl = (process.env.PUBLIC_URL || 'http://localhost:4100').replace(/\/$/, '');
-    res.json({ download_url: `${publicUrl}/api/v1/files/${f.id}/raw` });
+    const tok = req.headers.authorization?.slice(7) || '';
+    res.json({ download_url: `${publicUrl}/api/v1/files/${f.id}/raw?token=${encodeURIComponent(tok)}` });
     return;
   }
   res.json({ download_url: await presignDownload(f.storage_key, f.filename) });
