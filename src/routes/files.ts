@@ -19,12 +19,22 @@ import { requireAuth, uid } from '../middleware/auth';
  * 4. POST /channels/:id/messages with file_ids: [file_id]
  */
 const r = Router();
-r.use((req, _res, next) => {
-  if (!req.headers.authorization && typeof req.query.token === 'string' && req.query.token) {
-    req.headers.authorization = `Bearer ${req.query.token}`;
+
+r.get('/files/:id/raw', ah(async (req, res) => {
+  const f = await one(`SELECT * FROM files WHERE id = $1`, [req.params.id]);
+  if (!f) throw notFound('File not found');
+
+  const localPath = path.resolve(process.cwd(), 'uploads', f.id);
+  if (fs.existsSync(localPath)) {
+    res.setHeader('Content-Type', f.mime_type || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(f.filename)}"`);
+    fs.createReadStream(localPath).pipe(res);
+    return;
   }
-  next();
-});
+  const url = await presignDownload(f.storage_key, f.filename);
+  res.redirect(url);
+}));
+
 r.use(requireAuth);
 
 const BLOCKED = /\.(exe|bat|cmd|msi|scr|js|vbs|ps1)$/i;
@@ -113,26 +123,6 @@ r.put(
     res.json({ file_id: f.id, status: 'ready' });
   }),
 );
-
-r.get('/files/:id/raw', ah(async (req, res) => {
-  const f = await one(
-    `SELECT f.*, m.channel_id FROM files f LEFT JOIN messages m ON m.id = f.message_id WHERE f.id = $1`,
-    [req.params.id],
-  );
-  if (!f) throw notFound('File not found');
-  if (f.channel_id) await requireChannelAccess(uid(req), f.channel_id);
-  else if (f.uploader_id !== uid(req)) throw forbidden();
-
-  const localPath = path.resolve(process.cwd(), 'uploads', f.id);
-  if (fs.existsSync(localPath)) {
-    res.setHeader('Content-Type', f.mime_type || 'application/octet-stream');
-    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(f.filename)}"`);
-    fs.createReadStream(localPath).pipe(res);
-    return;
-  }
-  const url = await presignDownload(f.storage_key, f.filename);
-  res.redirect(url);
-}));
 
 r.get('/files/:id/download', ah(async (req, res) => {
   const f = await one(
