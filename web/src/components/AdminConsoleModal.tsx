@@ -132,19 +132,19 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
                     <div className="text-xs text-slate-500 font-medium">Members</div>
-                    <div className="text-2xl font-bold text-slate-900 mt-1">{analytics?.members ?? '—'}</div>
+                    <div className="text-2xl font-bold text-slate-900 mt-1">{analytics?.members?.total ?? (typeof analytics?.members === 'number' ? analytics.members : '—')}</div>
                   </div>
                   <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
                     <div className="text-xs text-slate-500 font-medium">Channels</div>
-                    <div className="text-2xl font-bold text-slate-900 mt-1">{analytics?.channels ?? '—'}</div>
+                    <div className="text-2xl font-bold text-slate-900 mt-1">{analytics?.channels?.total ?? (typeof analytics?.channels === 'number' ? analytics.channels : '—')}</div>
                   </div>
                   <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
                     <div className="text-xs text-slate-500 font-medium">Messages</div>
-                    <div className="text-2xl font-bold text-slate-900 mt-1">{analytics?.messages ?? '—'}</div>
+                    <div className="text-2xl font-bold text-slate-900 mt-1">{analytics?.messages?.total ?? (typeof analytics?.messages === 'number' ? analytics.messages : '—')}</div>
                   </div>
                   <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70">
                     <div className="text-xs text-slate-500 font-medium">Files</div>
-                    <div className="text-2xl font-bold text-slate-900 mt-1">{analytics?.files ?? '—'}</div>
+                    <div className="text-2xl font-bold text-slate-900 mt-1">{analytics?.files?.total_files ?? (typeof analytics?.files === 'number' ? analytics.files : '—')}</div>
                   </div>
                 </div>
               </div>
