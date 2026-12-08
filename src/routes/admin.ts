@@ -140,25 +140,25 @@ r.patch('/workspaces/:wsId/members/:userId/role', ah(async (req, res) => {
 r.get('/workspaces/:wsId/admin/channels', ah(async (req, res) => {
   await requireWorkspaceRole(uid(req), req.params.wsId, 'admin');
   const rows = await query(
-    `SELECT c.id, c.name, c.type, c.archived_at, c.created_at,
+    `SELECT c.id, c.name, c.type, c.is_archived, c.created_at,
             (SELECT count(*)::int FROM channel_members cm WHERE cm.channel_id = c.id) AS member_count
      FROM channels c
      WHERE c.workspace_id = $1 AND c.type IN ('public','private')
      ORDER BY c.created_at ASC`,
     [req.params.wsId],
   );
-  res.json(rows);
+  res.json(rows.map((r: any) => ({ ...r, archived_at: r.is_archived ? r.created_at : null })));
 }));
 
 r.post('/workspaces/:wsId/admin/channels/:channelId/archive', ah(async (req, res) => {
   await requireWorkspaceRole(uid(req), req.params.wsId, 'admin');
   const { archived } = z.object({ archived: z.boolean() }).parse(req.body);
   const ch = await one(
-    `UPDATE channels SET archived_at = CASE WHEN $1 THEN now() ELSE NULL END
-     WHERE id = $2 AND workspace_id = $3 RETURNING id, name, archived_at`,
+    `UPDATE channels SET is_archived = $1
+     WHERE id = $2 AND workspace_id = $3 RETURNING id, name, is_archived`,
     [archived, req.params.channelId, req.params.wsId],
   );
-  res.json(ch);
+  res.json({ ...ch, archived_at: ch?.is_archived ? new Date().toISOString() : null });
 }));
 
 export default r;
