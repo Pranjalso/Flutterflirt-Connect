@@ -39,7 +39,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ initialMode = 'login', onC
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otpStep) {
+    if (!isLogin && !otpStep) {
       await handleSendOtp();
       return;
     }
@@ -47,11 +47,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ initialMode = 'login', onC
     setLoading(true);
     setError(null);
     try {
-      await apiRequest('/auth/verify-otp', {
-        method: 'POST',
-        body: JSON.stringify({ email, code: otpCode.trim() }),
-      });
-
       if (isLogin) {
         const res = await apiRequest('/auth/login', {
           method: 'POST',
@@ -61,6 +56,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ initialMode = 'login', onC
         localStorage.setItem('ff_refresh_token', res.refreshToken);
         onSuccess(res.user, res.accessToken);
       } else {
+        await apiRequest('/auth/verify-otp', {
+          method: 'POST',
+          body: JSON.stringify({ email, code: otpCode.trim() }),
+        });
         const res = await apiRequest('/auth/register', {
           method: 'POST',
           body: JSON.stringify({ email, password, full_name: fullName }),
@@ -231,13 +230,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ initialMode = 'login', onC
           >
             <span>
               {loading
-                ? otpStep
+                ? isLogin
+                  ? 'Signing in...'
+                  : otpStep
                   ? 'Verifying...'
                   : 'Sending code...'
+                : isLogin
+                ? 'Sign In to Workspace'
                 : otpStep
-                ? isLogin
-                  ? 'Verify & Sign In'
-                  : 'Verify & Create Account'
+                ? 'Verify & Create Account'
                 : 'Send Verification Code'}
             </span>
             <ArrowRight className="w-4 h-4" />
