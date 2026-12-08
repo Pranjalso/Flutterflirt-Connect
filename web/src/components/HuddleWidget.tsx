@@ -211,12 +211,15 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
       camStreamRef.current?.getTracks().forEach((t) => t.stop());
       camStreamRef.current = null;
       setCamOn(false);
+      if (!screenOn) await broadcastVideoTrack(null, null);
     } else {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         camStreamRef.current = stream;
         setCamOn(true);
         setExpanded(true);
+        const camTrack = stream.getVideoTracks()[0];
+        if (!screenOn && camTrack) await broadcastVideoTrack(camTrack, stream);
         setTimeout(() => {
           if (localVideoRef.current) localVideoRef.current.srcObject = stream;
         }, 50);
