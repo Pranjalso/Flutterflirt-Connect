@@ -136,13 +136,16 @@ r.post('/:wsId/invites', ah(async (req, res) => {
       'http://localhost:3000';
     const inviteUrl = `${frontendOrigin.replace(/\/$/, '')}/invite/${token}`;
     try {
-      emailSent = await sendInviteEmail({
-        to: b.email,
-        workspaceName: ws?.name || 'Workspace',
-        inviterName: inviter?.full_name || 'A teammate',
-        inviteUrl,
-        role: b.role,
-      });
+      emailSent = await Promise.race([
+        sendInviteEmail({
+          to: b.email,
+          workspaceName: ws?.name || 'Workspace',
+          inviterName: inviter?.full_name || 'A teammate',
+          inviteUrl,
+          role: b.role,
+        }),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 4000)),
+      ]);
     } catch (err) {
       req.log?.error({ err }, 'Failed to send invite email');
     }
