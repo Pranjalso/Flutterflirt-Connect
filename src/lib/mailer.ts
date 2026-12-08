@@ -15,6 +15,34 @@ function getTransporter() {
   });
 }
 
+async function sendEmail(opts: { to: string; subject: string; text: string; html: string }): Promise<boolean> {
+  const resendKey = process.env.RESEND_API_KEY;
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'FlutterFlirt Connect <onboarding@resend.dev>';
+
+  if (resendKey) {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [opts.to],
+        subject: opts.subject,
+        text: opts.text,
+        html: opts.html,
+      }),
+    });
+    return res.ok;
+  }
+
+  const transporter = getTransporter();
+  if (!transporter) return false;
+  await transporter.sendMail({ from, ...opts });
+  return true;
+}
+
 export async function sendInviteEmail(opts: {
   to: string;
   workspaceName: string;

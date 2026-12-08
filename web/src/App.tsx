@@ -621,14 +621,16 @@ export const App: React.FC = () => {
         </button>
 
         <div className="flex items-center justify-end gap-2 md:w-48">
-          <button
-            onClick={() => setShowAdminConsole(true)}
-            className="px-2 sm:px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold rounded-md flex items-center gap-1 cursor-pointer"
-            title="Admin Console"
-          >
-            <Shield className="w-3 h-3" />
-            <span className="hidden sm:inline">Admin</span>
-          </button>
+          {(currentWorkspace?.role === 'owner' || currentWorkspace?.role === 'admin') && (
+            <button
+              onClick={() => setShowAdminConsole(true)}
+              className="px-2 sm:px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold rounded-md flex items-center gap-1 cursor-pointer"
+              title="Admin Console"
+            >
+              <Shield className="w-3 h-3" />
+              <span className="hidden sm:inline">Admin</span>
+            </button>
+          )}
           <button
             onClick={() => setShowWorkspaceAdmin(true)}
             className="px-2 sm:px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold rounded-md flex items-center gap-1 cursor-pointer"
