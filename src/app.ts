@@ -49,6 +49,7 @@ export function createApp() {
   api.use(collaborationRoutes);
   api.use(adminRoutes);
 
+  app.use('/api/v1', fileRoutes);
   app.use('/api/v1', api);
   app.use('/hooks', webhookPublic);
 
