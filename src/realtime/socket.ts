@@ -34,7 +34,14 @@ export function createRealtime(http: HttpServer) {
   io.use((socket, next) => {
     try {
       const token = socket.handshake.auth?.token as string | undefined;
-      if (!token) return next(new Error('unauthorized'));
+      if (!token) {
+        if (socket.handshake.auth?.guest) {
+          socket.data.isGuest = true;
+          socket.data.userId = `guest:${socket.id}`;
+          return next();
+        }
+        return next(new Error('unauthorized'));
+      }
       const claims = verifyAccessToken(token);
       socket.data.userId = claims.sub;
       next();
@@ -43,8 +50,115 @@ export function createRealtime(http: HttpServer) {
     }
   });
 
+  const meetRooms = new Map<
+    string,
+    {
+      hostSocketId: string;
+      peers: Map<string, string>; // socketId -> displayName
+    }
+  >();
+
   io.on('connection', async (socket) => {
     const userId: string = socket.data.userId;
+
+    // Google Meet-style Instant Meeting signaling (works for both guests and signed-in users)
+    socket.on('meet.create', (payload: { roomId: string; name: string }) => {
+      const { roomId, name } = payload || {};
+      if (!roomId) return;
+      const peers = new Map<string, string>();
+      peers.set(socket.id, name || 'Host');
+      meetRooms.set(roomId, { hostSocketId: socket.id, peers });
+      socket.join(`meet:${roomId}`);
+      socket.emit('meet.created', { roomId });
+    });
+
+    socket.on('meet.request_join', (payload: { roomId: string; name: string }) => {
+      const { roomId, name } = payload || {};
+      const room = meetRooms.get(roomId);
+      if (!room) {
+        socket.emit('meet.error', { message: 'Meeting not found or has ended.' });
+        return;
+      }
+      if (room.hostSocketId === socket.id) {
+        socket.join(`meet:${roomId}`);
+        socket.emit('meet.join_accepted', {
+          roomId,
+          peers: Array.from(room.peers.entries()).map(([id, n]) => ({ id, name: n })),
+        });
+        return;
+      }
+      socket.data.pendingMeetName = name || 'Guest';
+      const hostSocket = io.sockets.sockets.get(room.hostSocketId);
+      if (hostSocket) {
+        hostSocket.emit('meet.join_request', {
+          requestId: socket.id,
+          name: name || 'Guest',
+          roomId,
+        });
+      } else {
+        io.to(room.hostSocketId).emit('meet.join_request', {
+          requestId: socket.id,
+          name: name || 'Guest',
+          roomId,
+        });
+      }
+    });
+
+    socket.on('meet.respond_join', (payload: { roomId: string; requestId: string; accepted: boolean }) => {
+      const { roomId, requestId, accepted } = payload || {};
+      const room = meetRooms.get(roomId);
+      if (!room || room.hostSocketId !== socket.id) return;
+
+      const guestSocket = io.sockets.sockets.get(requestId);
+      if (!guestSocket) return;
+
+      if (accepted) {
+        const guestName = (guestSocket.data.pendingMeetName as string) || 'Guest';
+        room.peers.set(requestId, guestName);
+        guestSocket.join(`meet:${roomId}`);
+        guestSocket.emit('meet.join_accepted', {
+          roomId,
+          peers: Array.from(room.peers.entries()).map(([id, n]) => ({ id, name: n })),
+        });
+        io.to(`meet:${roomId}`).emit('meet.peer_joined', {
+          peerId: requestId,
+          name: guestName,
+        });
+      } else {
+        guestSocket.emit('meet.join_declined', { roomId });
+      }
+    });
+
+    socket.on('meet.signal', (payload: { targetId: string; signal: unknown }) => {
+      if (!payload?.targetId) return;
+      io.to(payload.targetId).emit('meet.signal', {
+        fromId: socket.id,
+        signal: payload.signal,
+      });
+    });
+
+    socket.on('meet.leave', (payload: { roomId: string }) => {
+      const room = meetRooms.get(payload?.roomId);
+      if (!room) return;
+      room.peers.delete(socket.id);
+      socket.leave(`meet:${payload.roomId}`);
+      socket.to(`meet:${payload.roomId}`).emit('meet.peer_left', { peerId: socket.id });
+      if (room.peers.size === 0) meetRooms.delete(payload.roomId);
+    });
+
+    if (socket.data.isGuest) {
+      socket.on('disconnect', () => {
+        for (const [roomId, room] of meetRooms.entries()) {
+          if (room.peers.has(socket.id)) {
+            room.peers.delete(socket.id);
+            socket.to(`meet:${roomId}`).emit('meet.peer_left', { peerId: socket.id });
+            if (room.peers.size === 0) meetRooms.delete(roomId);
+          }
+        }
+      });
+      return;
+    }
+
     socket.join(`user:${userId}`);
 
     // Subscribe to every channel the user belongs to and each workspace they're in.

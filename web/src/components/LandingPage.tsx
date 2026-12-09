@@ -294,17 +294,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 collaborate in threads, and automate alerts with incoming webhooks—all in real time.
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-3.5">
+              <div className="mt-8 sm:mt-9 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
                 <button
                   onClick={() => onInstantMeet?.()}
-                  className="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-lg shadow-emerald-600/25 flex items-center gap-2 transition-all cursor-pointer"
+                  className="w-full sm:w-auto justify-center px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-lg shadow-emerald-600/25 flex items-center gap-2 transition-all cursor-pointer"
                 >
                   <Video className="w-4 h-4" />
                   <span>Start Instant Meeting</span>
                 </button>
                 <button
                   onClick={() => onOpenAuth('register')}
-                  className="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/25 flex items-center gap-2 transition-all cursor-pointer"
+                  className="w-full sm:w-auto justify-center px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/25 flex items-center gap-2 transition-all cursor-pointer"
                 >
                   <span>Create a Workspace</span>
                   <ArrowRight className="w-4 h-4" />

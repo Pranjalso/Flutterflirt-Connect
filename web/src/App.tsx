@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import { Hash, Lock, Pin, Star, Headphones, BarChart2, Search, ArrowLeft, ArrowRight, UserPlus, Menu, Shield } from 'lucide-react';
+import { Hash, Lock, Pin, Star, Headphones, BarChart2, Search, ArrowLeft, ArrowRight, UserPlus, Menu, Shield, Home, MessageSquare, Users } from 'lucide-react';
 import { apiRequest } from './api';
 import { Channel, Message, User, Workspace } from './types';
 import { WorkspaceRail, ChannelsSidebar } from './components/Sidebar';
@@ -24,6 +24,7 @@ import { HuddlesView } from './components/HuddlesView';
 import { DirectoriesView } from './components/DirectoriesView';
 import { HuddleWidget } from './components/HuddleWidget';
 import { AdminConsoleModal } from './components/AdminConsoleModal';
+import { InstantMeetRoom } from './components/InstantMeetRoom';
 
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -66,6 +67,13 @@ export const App: React.FC = () => {
     link: string;
   } | null>(null);
   const [instantMeetCopied, setInstantMeetCopied] = useState(false);
+  const [instantMeetRoom, setInstantMeetRoom] = useState<{
+    roomId: string;
+    isHost: boolean;
+  } | null>(() => {
+    const m = new URLSearchParams(window.location.search).get('meet');
+    return m ? { roomId: m, isHost: false } : null;
+  });
   const [inWorkspace, setInWorkspace] = useState<boolean>(
     () => localStorage.getItem('ff_in_workspace') === 'true'
   );
@@ -102,50 +110,9 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleInstantMeet = async (wsList?: Workspace[], activeUser?: User | null) => {
-    const activeToken = localStorage.getItem('ff_access_token') || token;
-    if (!activeToken) {
-      sessionStorage.setItem('ff_pending_instant_meet', '1');
-      setPendingInstantMeet(true);
-      setAuthMode('login');
-      setShowAuthModal(true);
-      return;
-    }
-
-    try {
-      const resolvedUser = activeUser || user;
-      let targetWs = currentWorkspace || wsList?.[0] || workspaces[0];
-      if (!targetWs) {
-        const firstName = (resolvedUser?.full_name || 'Team').split(' ')[0];
-        targetWs = await apiRequest<Workspace>('/workspaces', {
-          method: 'POST',
-          body: JSON.stringify({ name: `${firstName}'s Meeting Room` }),
-        });
-        setWorkspaces((prev) => [...prev, targetWs!]);
-      }
-
-      const wsChannels = await apiRequest<Channel[]>(`/workspaces/${targetWs.id}/channels`);
-      const targetChannel = wsChannels.find((c) => c.name === 'general') || wsChannels[0];
-      if (!targetChannel) return;
-
-      const huddle = await apiRequest(`/channels/${targetChannel.id}/huddle/start`, {
-        method: 'POST',
-      });
-
-      enterWorkspace(targetWs);
-      setChannels(wsChannels);
-      setSelectedChannel(targetChannel);
-      setActiveHuddle(huddle);
-      setHuddleDefaultExpanded(true);
-      setInstantMeetCopied(false);
-      setInstantMeetModal({
-        channelId: targetChannel.id,
-        channelName: targetChannel.name || 'general',
-        link: `${window.location.origin}/?huddle=${targetChannel.id}`,
-      });
-    } catch (err) {
-      console.error('Instant meeting error:', err);
-    }
+  const handleInstantMeet = () => {
+    const roomId = Math.random().toString(36).slice(2, 10);
+    setInstantMeetRoom({ roomId, isHost: true });
   };
 
   // Modals
@@ -219,7 +186,7 @@ export const App: React.FC = () => {
           joinHuddleByChannelId(pendingHuddle, wsList);
         } else if (sessionStorage.getItem('ff_pending_instant_meet')) {
           sessionStorage.removeItem('ff_pending_instant_meet');
-          handleInstantMeet(wsList, res.user);
+          handleInstantMeet();
         }
       })
       .catch((err) => {
@@ -512,6 +479,20 @@ export const App: React.FC = () => {
     }
   };
 
+  if (instantMeetRoom) {
+    return (
+      <InstantMeetRoom
+        roomId={instantMeetRoom.roomId}
+        isHost={instantMeetRoom.isHost}
+        defaultName={user?.full_name || ''}
+        onExit={() => {
+          setInstantMeetRoom(null);
+          window.history.replaceState({}, '', '/');
+        }}
+      />
+    );
+  }
+
   if (loadingAuth) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-[#0B0F19] text-white">
@@ -671,7 +652,7 @@ export const App: React.FC = () => {
                 } else if (pendingInstantMeet || sessionStorage.getItem('ff_pending_instant_meet')) {
                   sessionStorage.removeItem('ff_pending_instant_meet');
                   setPendingInstantMeet(false);
-                  handleInstantMeet(wsList, res.user);
+                  handleInstantMeet();
                 }
               });
             }}
@@ -1209,6 +1190,35 @@ export const App: React.FC = () => {
         />
       )}
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="md:hidden h-14 bg-[#1E293B] border-t border-slate-700/80 px-2 flex items-center justify-around flex-shrink-0 z-20">
+        {[
+          { id: 'home', label: 'Home', icon: Home },
+          { id: 'dms', label: 'DMs', icon: MessageSquare },
+          { id: 'huddles', label: 'Huddles', icon: Headphones },
+          { id: 'directories', label: 'Directory', icon: Users },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = activeNav === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => {
+                setActiveNav(item.id as typeof activeNav);
+                setMobileSidebarOpen(false);
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-xl transition-colors cursor-pointer ${
+                active ? 'text-indigo-400 bg-indigo-500/10' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="text-[10px] font-semibold">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       {showAdminConsole && currentWorkspace && (
         <AdminConsoleModal
           workspace={currentWorkspace}
