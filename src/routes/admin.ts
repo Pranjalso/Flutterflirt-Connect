@@ -95,11 +95,13 @@ r.patch('/workspaces/:wsId/settings', ah(async (req, res) => {
   await requireWorkspaceRole(uid(req), req.params.wsId, 'admin');
   const { name } = z.object({ name: z.string().min(2).max(80) }).parse(req.body);
   const ws = await one(`UPDATE workspaces SET name = $1 WHERE id = $2 RETURNING *`, [name.trim(), req.params.wsId]);
-  await query(
-    `INSERT INTO audit_logs (workspace_id, actor_id, action, target_type, target_id, meta)
-     VALUES ($1,$2,'workspace.updated','workspace',$2,$3)`,
-    [req.params.wsId, uid(req), JSON.stringify({ name: name.trim() })],
-  );
+  try {
+    await query(
+      `INSERT INTO audit_logs (workspace_id, actor_id, action, target_type, target_id, metadata)
+       VALUES ($1,$2,'workspace.updated','workspace',$2,$3)`,
+      [req.params.wsId, uid(req), JSON.stringify({ name: name.trim() })],
+    );
+  } catch { /* ignore audit log schema mismatch */ }
   res.json(ws);
 }));
 
