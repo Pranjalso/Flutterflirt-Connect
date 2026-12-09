@@ -226,9 +226,12 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         if (!localStreamRef.current) localStreamRef.current = new MediaStream();
         localStreamRef.current.addTrack(track);
         if (localVideoRef.current) localVideoRef.current.srcObject = localStreamRef.current;
-        Object.values(pcsRef.current).forEach((pc) => {
+        for (const [peerId, pc] of Object.entries(pcsRef.current)) {
           pc.addTrack(track, localStreamRef.current!);
-        });
+          if (socketRef.current) {
+            await createOffer(peerId, socketRef.current);
+          }
+        }
       } catch {
         setCamOn(false);
       }
@@ -250,6 +253,12 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       const track = scr.getVideoTracks()[0];
       setScreenOn(true);
       if (localVideoRef.current) localVideoRef.current.srcObject = scr;
+      for (const [peerId, pc] of Object.entries(pcsRef.current)) {
+        pc.addTrack(track, scr);
+        if (socketRef.current) {
+          await createOffer(peerId, socketRef.current);
+        }
+      }
       track.onended = () => setScreenOn(false);
     } catch {
       setScreenOn(false);
@@ -453,6 +462,9 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                   <video
                     autoPlay
                     playsInline
+                    onLoadedMetadata={(e) => {
+                      (e.currentTarget as HTMLVideoElement).play().catch(() => {});
+                    }}
                     ref={(el) => {
                       if (el && el.srcObject !== stream) el.srcObject = stream;
                     }}
