@@ -172,8 +172,25 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   useEffect(() => {
     navigator.mediaDevices
       ?.getUserMedia({ audio: true })
-      .then((stream) => {
+      .then(async (stream) => {
         audioStreamRef.current = stream;
+        const audioTrack = stream.getAudioTracks()[0];
+        if (!audioTrack) return;
+        for (const [peerId, pc] of peersRef.current.entries()) {
+          const sender = pc.getSenders().find((s) => s.track?.kind === 'audio');
+          if (sender) {
+            await sender.replaceTrack(audioTrack);
+          } else {
+            pc.addTrack(audioTrack, stream);
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            socket?.emit('huddle.signal', {
+              channel_id: channel.id,
+              to: peerId,
+              signal: { type: 'offer', sdp: offer },
+            });
+          }
+        }
       })
       .catch(() => {
         setMicOn(false);
@@ -378,6 +395,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                     <audio
                       autoPlay
                       playsInline
+                      onLoadedMetadata={(e) => { e.currentTarget.play().catch(() => {}); }}
                       ref={(el) => {
                         if (el && peer.stream && el.srcObject !== peer.stream) {
                           el.srcObject = peer.stream;
