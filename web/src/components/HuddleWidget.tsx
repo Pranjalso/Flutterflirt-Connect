@@ -72,14 +72,19 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
       };
 
       pc.ontrack = (e) => {
-        const incomingStream = e.streams[0]
-          ? new MediaStream(e.streams[0].getTracks())
-          : new MediaStream([e.track]);
         setRemotePeers((prev) => {
-          const exists = prev.some((p) => p.userId === remoteUserId);
-          return exists
-            ? prev.map((p) => (p.userId === remoteUserId ? { ...p, stream: incomingStream } : p))
-            : [...prev, { userId: remoteUserId, stream: incomingStream }];
+          const existingPeer = prev.find((p) => p.userId === remoteUserId);
+          const tracks = existingPeer?.stream ? [...existingPeer.stream.getTracks()] : [];
+          const incomingTracks = e.streams[0] ? e.streams[0].getTracks() : [e.track];
+          for (const t of incomingTracks) {
+            if (!tracks.some((ex) => ex.id === t.id)) {
+              tracks.push(t);
+            }
+          }
+          const mergedStream = new MediaStream(tracks);
+          return existingPeer
+            ? prev.map((p) => (p.userId === remoteUserId ? { ...p, stream: mergedStream } : p))
+            : [...prev, { userId: remoteUserId, stream: mergedStream }];
         });
       };
 
