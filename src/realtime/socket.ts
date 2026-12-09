@@ -137,6 +137,14 @@ export function createRealtime(http: HttpServer) {
       });
     });
 
+    socket.on('meet.screen_share', (payload: { roomId: string; sharing: boolean }) => {
+      if (!payload?.roomId) return;
+      io.to(`meet:${payload.roomId}`).emit('meet.screen_share', {
+        peerId: socket.id,
+        sharing: !!payload.sharing,
+      });
+    });
+
     socket.on('meet.leave', (payload: { roomId: string }) => {
       const room = meetRooms.get(payload?.roomId);
       if (!room) return;
