@@ -978,7 +978,8 @@ export const App: React.FC = () => {
             {/* Typing Indicator */}
             {typingUsers.length > 0 && (
               <div className="px-6 py-1 text-xs text-slate-400 italic">
-                Someone is typing...
+                {typingUsers.map((uid) => usersMap[uid] || 'Someone').join(', ')}{' '}
+                {typingUsers.length === 1 ? 'is' : 'are'} typing...
               </div>
             )}
 
