@@ -72,11 +72,14 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
       };
 
       pc.ontrack = (e) => {
+        const incomingStream = e.streams[0]
+          ? new MediaStream(e.streams[0].getTracks())
+          : new MediaStream([e.track]);
         setRemotePeers((prev) => {
           const exists = prev.some((p) => p.userId === remoteUserId);
           return exists
-            ? prev.map((p) => (p.userId === remoteUserId ? { ...p, stream: e.streams[0] } : p))
-            : [...prev, { userId: remoteUserId, stream: e.streams[0] }];
+            ? prev.map((p) => (p.userId === remoteUserId ? { ...p, stream: incomingStream } : p))
+            : [...prev, { userId: remoteUserId, stream: incomingStream }];
         });
       };
 
@@ -381,6 +384,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                     <video
                       autoPlay
                       playsInline
+                      onLoadedMetadata={(e) => { e.currentTarget.play().catch(() => {}); }}
                       className="h-full w-full object-cover rounded-xl"
                       ref={(el) => {
                         if (el && peer.stream && el.srcObject !== peer.stream) {
