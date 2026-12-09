@@ -29,6 +29,10 @@ export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
+    const huddleParam = params.get('huddle');
+    if (huddleParam) {
+      sessionStorage.setItem('ff_pending_huddle', huddleParam);
+    }
     const access = params.get('access_token');
     const refresh = params.get('refresh_token');
     if (access) {
@@ -36,6 +40,9 @@ export const App: React.FC = () => {
       if (refresh) localStorage.setItem('ff_refresh_token', refresh);
       window.history.replaceState({}, '', window.location.pathname);
       return access;
+    }
+    if (huddleParam) {
+      window.history.replaceState({}, '', window.location.pathname);
     }
     return localStorage.getItem('ff_access_token');
   });
@@ -52,6 +59,13 @@ export const App: React.FC = () => {
   const [starredIds, setStarredIds] = useState<string[]>([]);
   const [activeHuddle, setActiveHuddle] = useState<any | null>(null);
   const [huddleDefaultExpanded, setHuddleDefaultExpanded] = useState(false);
+  const [pendingInstantMeet, setPendingInstantMeet] = useState(false);
+  const [instantMeetModal, setInstantMeetModal] = useState<{
+    channelId: string;
+    channelName: string;
+    link: string;
+  } | null>(null);
+  const [instantMeetCopied, setInstantMeetCopied] = useState(false);
   const [inWorkspace, setInWorkspace] = useState<boolean>(
     () => localStorage.getItem('ff_in_workspace') === 'true'
   );
@@ -61,6 +75,77 @@ export const App: React.FC = () => {
     setCurrentWorkspace(ws);
     setInWorkspace(true);
     localStorage.setItem('ff_in_workspace', 'true');
+  };
+
+  const joinHuddleByChannelId = async (channelId: string, wsList: Workspace[]) => {
+    try {
+      for (const ws of wsList) {
+        const wsChannels = await apiRequest<Channel[]>(`/workspaces/${ws.id}/channels`);
+        const target = wsChannels.find((c) => c.id === channelId);
+        if (target) {
+          enterWorkspace(ws);
+          setChannels(wsChannels);
+          setSelectedChannel(target);
+          let huddle = await apiRequest<any>(`/channels/${target.id}/huddle`).catch(() => null);
+          if (!huddle) {
+            huddle = await apiRequest<any>(`/channels/${target.id}/huddle/start`, {
+              method: 'POST',
+            });
+          }
+          setActiveHuddle(huddle);
+          setHuddleDefaultExpanded(true);
+          return;
+        }
+      }
+    } catch (err) {
+      console.error('Failed to join huddle by link:', err);
+    }
+  };
+
+  const handleInstantMeet = async (wsList?: Workspace[], activeUser?: User | null) => {
+    const activeToken = localStorage.getItem('ff_access_token') || token;
+    if (!activeToken) {
+      sessionStorage.setItem('ff_pending_instant_meet', '1');
+      setPendingInstantMeet(true);
+      setAuthMode('login');
+      setShowAuthModal(true);
+      return;
+    }
+
+    try {
+      const resolvedUser = activeUser || user;
+      let targetWs = currentWorkspace || wsList?.[0] || workspaces[0];
+      if (!targetWs) {
+        const firstName = (resolvedUser?.full_name || 'Team').split(' ')[0];
+        targetWs = await apiRequest<Workspace>('/workspaces', {
+          method: 'POST',
+          body: JSON.stringify({ name: `${firstName}'s Meeting Room` }),
+        });
+        setWorkspaces((prev) => [...prev, targetWs!]);
+      }
+
+      const wsChannels = await apiRequest<Channel[]>(`/workspaces/${targetWs.id}/channels`);
+      const targetChannel = wsChannels.find((c) => c.name === 'general') || wsChannels[0];
+      if (!targetChannel) return;
+
+      const huddle = await apiRequest(`/channels/${targetChannel.id}/huddle/start`, {
+        method: 'POST',
+      });
+
+      enterWorkspace(targetWs);
+      setChannels(wsChannels);
+      setSelectedChannel(targetChannel);
+      setActiveHuddle(huddle);
+      setHuddleDefaultExpanded(true);
+      setInstantMeetCopied(false);
+      setInstantMeetModal({
+        channelId: targetChannel.id,
+        channelName: targetChannel.name || 'general',
+        link: `${window.location.origin}/?huddle=${targetChannel.id}`,
+      });
+    } catch (err) {
+      console.error('Instant meeting error:', err);
+    }
   };
 
   // Modals
@@ -109,19 +194,32 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!token) {
       setLoadingAuth(false);
+      if (sessionStorage.getItem('ff_pending_huddle')) {
+        setAuthMode('login');
+        setShowAuthModal(true);
+      }
       return;
     }
     setLoadingAuth(true);
     apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me')
       .then((res) => {
+        const wsList = res.workspaces || [];
         setUser(res.user);
-        setWorkspaces(res.workspaces || []);
-        if (res.workspaces && res.workspaces.length > 0) {
+        setWorkspaces(wsList);
+        if (wsList.length > 0) {
           setCurrentWorkspace((prev) => {
-            if (!prev) return res.workspaces[0];
-            const exists = res.workspaces.find((w) => w.id === prev.id);
-            return exists || res.workspaces[0];
+            if (!prev) return wsList[0];
+            const exists = wsList.find((w) => w.id === prev.id);
+            return exists || wsList[0];
           });
+        }
+        const pendingHuddle = sessionStorage.getItem('ff_pending_huddle');
+        if (pendingHuddle) {
+          sessionStorage.removeItem('ff_pending_huddle');
+          joinHuddleByChannelId(pendingHuddle, wsList);
+        } else if (sessionStorage.getItem('ff_pending_instant_meet')) {
+          sessionStorage.removeItem('ff_pending_instant_meet');
+          handleInstantMeet(wsList, res.user);
         }
       })
       .catch((err) => {
@@ -531,6 +629,7 @@ export const App: React.FC = () => {
             setShowAuthModal(true);
           }}
           onOpenProfile={() => user && setActiveProfileUser(user)}
+          onInstantMeet={() => handleInstantMeet()}
         />
         {activeProfileUser && (
           <ProfilePanel
@@ -562,8 +661,18 @@ export const App: React.FC = () => {
               setToken(t);
               setShowAuthModal(false);
               apiRequest<{ user: User; workspaces: Workspace[] }>('/auth/me').then((res) => {
-                setWorkspaces(res.workspaces || []);
-                if (res.workspaces?.length) setCurrentWorkspace(res.workspaces[0]);
+                const wsList = res.workspaces || [];
+                setWorkspaces(wsList);
+                if (wsList.length) setCurrentWorkspace(wsList[0]);
+                const pendingHuddle = sessionStorage.getItem('ff_pending_huddle');
+                if (pendingHuddle) {
+                  sessionStorage.removeItem('ff_pending_huddle');
+                  joinHuddleByChannelId(pendingHuddle, wsList);
+                } else if (pendingInstantMeet || sessionStorage.getItem('ff_pending_instant_meet')) {
+                  sessionStorage.removeItem('ff_pending_instant_meet');
+                  setPendingInstantMeet(false);
+                  handleInstantMeet(wsList, res.user);
+                }
               });
             }}
           />
@@ -1110,6 +1219,55 @@ export const App: React.FC = () => {
             setWorkspaces((prev) => prev.map((w) => (w.id === ws.id ? ws : w)));
           }}
         />
+      )}
+      {instantMeetModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#1E293B] border border-slate-700/80 rounded-2xl shadow-2xl max-w-md w-full p-6 text-white">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                <h3 className="text-lg font-bold">Your meeting is ready</h3>
+              </div>
+              <button
+                onClick={() => setInstantMeetModal(null)}
+                className="text-slate-400 hover:text-white text-sm px-2 py-1 rounded-lg hover:bg-slate-800 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="text-sm text-slate-300 mb-4">
+              Share this link with others you want in the{' '}
+              <span className="font-semibold text-white">#{instantMeetModal.channelName}</span>{' '}
+              meeting.
+            </p>
+            <div className="flex items-center gap-2 bg-slate-900/90 border border-slate-700 rounded-xl p-2.5 mb-5">
+              <input
+                type="text"
+                readOnly
+                value={instantMeetModal.link}
+                className="bg-transparent text-xs text-slate-200 flex-1 outline-none select-all"
+              />
+              <button
+                onClick={() => {
+                  navigator.clipboard?.writeText(instantMeetModal.link);
+                  setInstantMeetCopied(true);
+                  setTimeout(() => setInstantMeetCopied(false), 2000);
+                }}
+                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer flex-shrink-0"
+              >
+                {instantMeetCopied ? 'Copied!' : 'Copy Link'}
+              </button>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setInstantMeetModal(null)}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+              >
+                Open Meeting
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -13,6 +13,7 @@ import {
   Headphones,
   UserPlus,
   ChevronRight,
+  Video,
 } from 'lucide-react';
 import { User, Workspace } from '../types';
 
@@ -24,6 +25,7 @@ interface LandingPageProps {
   onCreateWorkspace?: () => void;
   onSwitchAccount?: () => void;
   onOpenProfile?: () => void;
+  onInstantMeet?: () => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
@@ -34,6 +36,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onCreateWorkspace,
   onSwitchAccount,
   onOpenProfile,
+  onInstantMeet,
 }) => {
   return (
     <div className="h-screen w-full overflow-y-auto overflow-x-hidden bg-white text-slate-900 font-sans antialiased">
@@ -128,14 +131,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Select a workspace to open channels, direct messages, and huddles.
                 </p>
               </div>
-              {onCreateWorkspace && (
-                <button
-                  onClick={onCreateWorkspace}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
-                >
-                  + New Workspace
-                </button>
-              )}
+              <div className="flex items-center gap-2.5 self-start sm:self-auto">
+                {onInstantMeet && (
+                  <button
+                    onClick={onInstantMeet}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Video className="w-4 h-4" />
+                    <span>Instant Meeting</span>
+                  </button>
+                )}
+                {onCreateWorkspace && (
+                  <button
+                    onClick={onCreateWorkspace}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer"
+                  >
+                    + New Workspace
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid md:grid-cols-12 gap-6 items-start">
@@ -280,19 +294,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 collaborate in threads, and automate alerts with incoming webhooks—all in real time.
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-4">
+              <div className="mt-9 flex flex-wrap items-center gap-3.5">
+                <button
+                  onClick={() => onInstantMeet?.()}
+                  className="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-lg shadow-emerald-600/25 flex items-center gap-2 transition-all cursor-pointer"
+                >
+                  <Video className="w-4 h-4" />
+                  <span>Start Instant Meeting</span>
+                </button>
                 <button
                   onClick={() => onOpenAuth('register')}
-                  className="px-7 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/25 flex items-center gap-2 transition-all cursor-pointer"
+                  className="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-600/25 flex items-center gap-2 transition-all cursor-pointer"
                 >
                   <span>Create a Workspace</span>
                   <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => onOpenAuth('login')}
-                  className="px-7 py-3.5 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl border border-slate-300 shadow-sm transition-all cursor-pointer"
-                >
-                  Sign In to Workspace
                 </button>
               </div>
 
