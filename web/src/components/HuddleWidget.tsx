@@ -341,7 +341,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
             </div>
 
             {/* Local User Tile */}
-            <div className="w-full h-64 rounded-2xl bg-slate-900/80 border border-slate-700/70 flex flex-col items-center justify-center p-4 overflow-hidden">
+            <div className="w-full h-64 rounded-2xl bg-slate-900/80 border border-slate-700/70 flex flex-col items-center justify-center p-4 overflow-hidden relative">
               {screenOn ? (
                 <video ref={screenVideoRef} autoPlay playsInline muted className="h-full w-full object-contain rounded-xl" />
               ) : camOn ? (
@@ -355,6 +355,11 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                   <div className="text-xs text-emerald-400">
                     {micOn ? 'Microphone active' : 'Microphone muted'}
                   </div>
+                </div>
+              )}
+              {(camOn || screenOn) && (
+                <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 text-xs font-medium text-white">
+                  {currentUser?.full_name} (You)
                 </div>
               )}
             </div>
