@@ -508,8 +508,12 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       >
         {/* Local Tile */}
         <div
-          className={`relative bg-[#1E293B] border border-slate-700/80 rounded-2xl min-h-[220px] flex flex-col items-center justify-center overflow-hidden ${
-            screenOn ? 'lg:col-span-3 lg:order-first bg-black' : ''
+          className={`relative bg-[#1E293B] border border-slate-700/80 rounded-2xl flex flex-col items-center justify-center overflow-hidden ${
+            screenOn
+              ? 'min-h-[220px] lg:col-span-3 lg:order-first bg-black'
+              : hasPresenter
+              ? 'aspect-video self-center max-h-48'
+              : 'min-h-[220px]'
           }`}
         >
           {screenOn ? (
@@ -541,8 +545,12 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         ).map((peer) => (
           <div
             key={peer.identity}
-            className={`relative bg-[#1E293B] border border-slate-700/80 rounded-2xl min-h-[220px] flex flex-col items-center justify-center overflow-hidden ${
-              peer.isScreenShare ? 'lg:col-span-3 lg:order-first bg-black' : ''
+            className={`relative bg-[#1E293B] border border-slate-700/80 rounded-2xl flex flex-col items-center justify-center overflow-hidden ${
+              peer.isScreenShare
+                ? 'min-h-[220px] lg:col-span-3 lg:order-first bg-black'
+                : hasPresenter
+                ? 'aspect-video self-center max-h-48'
+                : 'min-h-[220px]'
             }`}
           >
             {peer.audioTrack && (
