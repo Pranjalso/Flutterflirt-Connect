@@ -449,7 +449,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
             {/* Local User Tile */}
             <div
               className={`w-full h-full min-h-[220px] rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
-                presenterId === currentUser?.id ? 'lg:col-span-3 bg-black' : ''
+                presenterId === currentUser?.id ? 'lg:col-span-3 lg:order-first bg-black' : ''
               }`}
             >
               {screenOn ? (
@@ -483,7 +483,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                 <div
                   key={peer.userId}
                   className={`w-full h-full min-h-[220px] rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
-                    presenterId === peer.userId ? 'lg:col-span-3 bg-black' : ''
+                    presenterId === peer.userId ? 'lg:col-span-3 lg:order-first bg-black' : ''
                   }`}
                 >
                   {peer.stream && (
@@ -504,7 +504,9 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                       autoPlay
                       playsInline
                       onLoadedMetadata={(e) => { e.currentTarget.play().catch(() => {}); }}
-                      className="h-full w-full object-cover rounded-xl"
+                      className={`h-full w-full rounded-xl ${
+                        presenterId === peer.userId ? 'object-contain bg-black' : 'object-cover'
+                      }`}
                       ref={(el) => {
                         if (el && peer.stream && el.srcObject !== peer.stream) {
                           el.srcObject = peer.stream;
