@@ -1,6 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import {
+  Room,
+  RoomEvent,
+  Track,
+  RemoteParticipant,
+  LocalVideoTrack,
+  RemoteVideoTrack,
+  RemoteAudioTrack,
+} from 'livekit-client';
+import {
   Mic,
   MicOff,
   Video,
@@ -14,6 +23,11 @@ import {
   UserX,
   ArrowLeft,
 } from 'lucide-react';
+
+const API_BASE =
+  (import.meta as any).env?.VITE_API_URL ||
+  (window.location.hostname === 'localhost' ? 'http://localhost:4100/api/v1' : `${window.location.origin}/api/v1`);
+
 const SOCKET_BASE =
   (import.meta as any).env?.VITE_API_URL?.replace(/\/api\/v1\/?$/, '') ||
   (window.location.hostname === 'localhost' ? 'http://localhost:4100' : window.location.origin);
@@ -36,6 +50,14 @@ interface JoinRequest {
   name: string;
 }
 
+interface LkRemotePeer {
+  identity: string;
+  name: string;
+  videoTrack: RemoteVideoTrack | null;
+  audioTrack: RemoteAudioTrack | null;
+  isScreenShare: boolean;
+}
+
 export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   roomId,
   isHost,
@@ -50,29 +72,17 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const [camOn, setCamOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [peers, setPeers] = useState<PeerInfo[]>([]);
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
-  const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
-  const [presenterId, setPresenterId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [lkPeers, setLkPeers] = useState<LkRemotePeer[]>([]);
 
   const socketRef = useRef<Socket | null>(null);
-  const localStreamRef = useRef<MediaStream | null>(null);
-  const screenStreamRef = useRef<MediaStream | null>(null);
+  const roomRef = useRef<Room | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
-  const pcsRef = useRef<Record<string, RTCPeerConnection>>({});
-  const pendingIceRef = useRef<Record<string, RTCIceCandidateInit[]>>({});
+  const screenVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Keep local <video> srcObject synced whenever stage/camOn/screenOn/presenterId changes
-  useEffect(() => {
-    const el = localVideoRef.current;
-    if (!el) return;
-    const targetStream = screenOn ? screenStreamRef.current : localStreamRef.current;
-    if (targetStream && el.srcObject !== targetStream) {
-      el.srcObject = targetStream;
-      el.play().catch(() => {});
-    }
-  }, [stage, camOn, screenOn, presenterId]);
+  const meetLink = `${window.location.origin}/?meet=${roomId}`;
 
   // Prevent accidental mobile Back button from leaving the meeting
   useEffect(() => {
@@ -86,8 +96,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     return () => window.removeEventListener('popstate', onPopState);
   }, [stage, roomId, displayName, isHost]);
 
-  const meetLink = `${window.location.origin}/?meet=${roomId}`;
-
+  // Socket.IO for Waiting Room (Ask to Join / Admit / Decline)
   useEffect(() => {
     const token = localStorage.getItem('ff_access_token');
     const socket = io(SOCKET_BASE, {
@@ -108,15 +117,9 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       );
     });
 
-    socket.on('meet.join_accepted', async (data: { peers: PeerInfo[] }) => {
+    socket.on('meet.join_accepted', (data: { peers: PeerInfo[] }) => {
       setPeers(data.peers || []);
       setStage('in_call');
-      // Initiate WebRTC offers to existing peers
-      for (const p of data.peers || []) {
-        if (p.id !== socket.id) {
-          await createOffer(p.id, socket);
-        }
-      }
     });
 
     socket.on('meet.join_declined', () => {
@@ -136,138 +139,120 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
 
     socket.on('meet.peer_left', (data: { peerId: string }) => {
       setPeers((prev) => prev.filter((p) => p.id !== data.peerId));
-      if (pcsRef.current[data.peerId]) {
-        pcsRef.current[data.peerId].close();
-        delete pcsRef.current[data.peerId];
-      }
-      setRemoteStreams((prev) => {
-        const next = { ...prev };
-        delete next[data.peerId];
-        return next;
-      });
-    });
-
-    socket.on('meet.signal', async (data: { fromId: string; signal: any }) => {
-      await handleSignal(data.fromId, data.signal, socket);
     });
 
     if (autoJoin) {
       socket.on('connect', () => {
-        ensureMedia(true, false).then(() => {
-          socket.emit('meet.request_join', { roomId, name: displayName || 'Member' });
-        });
+        socket.emit('meet.request_join', { roomId, name: displayName || 'Member' });
       });
     }
-
-    socket.on('meet.screen_share', (data: { peerId: string; sharing: boolean }) => {
-      setPresenterId((prev) => (data.sharing ? data.peerId : prev === data.peerId ? null : prev));
-    });
 
     return () => {
       socket.emit('meet.leave', { roomId });
       socket.disconnect();
-      Object.values(pcsRef.current).forEach((pc) => pc.close());
-      localStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, [roomId]);
 
-  const getOrCreatePC = (peerId: string, socket: Socket) => {
-    if (pcsRef.current[peerId]) return pcsRef.current[peerId];
-    const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        {
-          urls: 'turn:openrelay.metered.ca:80',
-          username: 'openrelayproject',
-          credential: 'openrelayproject',
-        },
-        {
-          urls: 'turn:openrelay.metered.ca:443',
-          username: 'openrelayproject',
-          credential: 'openrelayproject',
-        },
-      ],
-    });
-    pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === 'failed') {
-        pc.restartIce?.();
-      }
-    };
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => {
-        pc.addTrack(track, localStreamRef.current!);
+  // Connect to LiveKit SFU once admitted (stage === 'in_call')
+  useEffect(() => {
+    if (stage !== 'in_call') return;
+    let cancelled = false;
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    roomRef.current = room;
+
+    const syncLkPeers = () => {
+      const list: LkRemotePeer[] = [];
+      room.remoteParticipants.forEach((p: RemoteParticipant) => {
+        let videoTrack: RemoteVideoTrack | null = null;
+        let audioTrack: RemoteAudioTrack | null = null;
+        let isScreenShare = false;
+        p.trackPublications.forEach((pub) => {
+          if (pub.track && pub.isSubscribed) {
+            if (pub.source === Track.Source.ScreenShare && pub.track.kind === Track.Kind.Video) {
+              videoTrack = pub.track as RemoteVideoTrack;
+              isScreenShare = true;
+            } else if (pub.track.kind === Track.Kind.Video && !isScreenShare) {
+              videoTrack = pub.track as RemoteVideoTrack;
+            } else if (pub.track.kind === Track.Kind.Audio) {
+              audioTrack = pub.track as RemoteAudioTrack;
+            }
+          }
+        });
+        list.push({
+          identity: p.identity,
+          name: p.name || 'Guest',
+          videoTrack,
+          audioTrack,
+          isScreenShare,
+        });
       });
-    }
-    pc.onicecandidate = (e) => {
-      if (e.candidate) {
-        socket.emit('meet.signal', { targetId: peerId, signal: { candidate: e.candidate } });
-      }
+      setLkPeers(list);
     };
-    pc.ontrack = (e) => {
-      setRemoteStreams((prev) => {
-        const existing = prev[peerId];
-        const tracks = existing ? [...existing.getTracks()] : [];
-        if (!tracks.some((t) => t.id === e.track.id)) {
-          tracks.push(e.track);
+
+    room.on(RoomEvent.ParticipantConnected, syncLkPeers);
+    room.on(RoomEvent.ParticipantDisconnected, syncLkPeers);
+    room.on(RoomEvent.TrackSubscribed, syncLkPeers);
+    room.on(RoomEvent.TrackUnsubscribed, syncLkPeers);
+    room.on(RoomEvent.TrackPublished, syncLkPeers);
+    room.on(RoomEvent.TrackUnpublished, syncLkPeers);
+
+    (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/meet/${roomId}/token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: displayName || 'Guest',
+            identity: socketRef.current?.id || `u-${Math.random().toString(36).slice(2, 8)}`,
+          }),
+        });
+        const { token, url } = await res.json();
+        if (cancelled || !token || !url) return;
+        await room.connect(url, token);
+        if (cancelled) {
+          room.disconnect();
+          return;
         }
-        return { ...prev, [peerId]: new MediaStream(tracks) };
-      });
+        syncLkPeers();
+        if (micOn) await room.localParticipant.setMicrophoneEnabled(true).catch(() => setMicOn(false));
+        if (camOn) await room.localParticipant.setCameraEnabled(true).catch(() => setCamOn(false));
+      } catch (err) {
+        console.error('LiveKit meet error:', err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      room.disconnect();
+      roomRef.current = null;
     };
-    pcsRef.current[peerId] = pc;
-    return pc;
-  };
+  }, [stage, roomId]);
 
-  const createOffer = async (peerId: string, socket: Socket) => {
-    const pc = getOrCreatePC(peerId, socket);
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    socket.emit('meet.signal', { targetId: peerId, signal: { sdp: pc.localDescription } });
-  };
-
-  const handleSignal = async (fromId: string, signal: any, socket: Socket) => {
-    const pc = getOrCreatePC(fromId, socket);
-    if (signal.sdp) {
-      await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
-      const queued = pendingIceRef.current[fromId] || [];
-      delete pendingIceRef.current[fromId];
-      for (const cand of queued) {
-        await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
-      }
-      if (signal.sdp.type === 'offer') {
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        socket.emit('meet.signal', { targetId: fromId, signal: { sdp: pc.localDescription } });
-      }
-    } else if (signal.candidate) {
-      if (pc.remoteDescription) {
-        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate)).catch(() => {});
-      } else {
-        if (!pendingIceRef.current[fromId]) pendingIceRef.current[fromId] = [];
-        pendingIceRef.current[fromId].push(signal.candidate);
-      }
+  // Attach local camera/screen preview
+  useEffect(() => {
+    const room = roomRef.current;
+    if (!room || stage !== 'in_call') return;
+    if (screenOn && screenVideoRef.current) {
+      const pub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
+      const track = pub?.track as LocalVideoTrack | undefined;
+      if (track) track.attach(screenVideoRef.current);
+      return () => {
+        if (track && screenVideoRef.current) track.detach(screenVideoRef.current);
+      };
     }
-  };
-
-  const ensureMedia = async (wantAudio: boolean, wantVideo: boolean) => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: wantAudio,
-        video: wantVideo,
-      });
-      localStreamRef.current = stream;
-      if (localVideoRef.current && wantVideo) {
-        localVideoRef.current.srcObject = stream;
-      }
-    } catch {
-      // Headless or no camera/mic available — continue gracefully
+    if (camOn && localVideoRef.current) {
+      const pub = room.localParticipant.getTrackPublication(Track.Source.Camera);
+      const track = pub?.track as LocalVideoTrack | undefined;
+      if (track) track.attach(localVideoRef.current);
+      return () => {
+        if (track && localVideoRef.current) track.detach(localVideoRef.current);
+      };
     }
-  };
+  }, [stage, camOn, screenOn]);
 
-  const handleStartOrAskToJoin = async () => {
+  const handleStartOrAskToJoin = () => {
     const name = displayName.trim() || (isHost ? 'Host' : 'Guest');
     setDisplayName(name);
-    await ensureMedia(micOn, camOn);
     const socket = socketRef.current;
     if (!socket) return;
     if (isHost) {
@@ -283,111 +268,32 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     setJoinRequests((prev) => prev.filter((r) => r.requestId !== requestId));
   };
 
-  const toggleMic = () => {
+  const toggleMic = async () => {
     const next = !micOn;
     setMicOn(next);
-    localStreamRef.current?.getAudioTracks().forEach((t) => {
-      t.enabled = next;
-    });
+    if (roomRef.current) {
+      await roomRef.current.localParticipant.setMicrophoneEnabled(next).catch(() => setMicOn(!next));
+    }
   };
 
   const toggleCam = async () => {
     const next = !camOn;
     setCamOn(next);
-    if (next) {
-      try {
-        const vidStream = await navigator.mediaDevices.getUserMedia({ video: true });
-        const track = vidStream.getVideoTracks()[0];
-        if (!localStreamRef.current) localStreamRef.current = new MediaStream();
-        localStreamRef.current.addTrack(track);
-        if (localVideoRef.current) localVideoRef.current.srcObject = localStreamRef.current;
-        for (const [peerId, pc] of Object.entries(pcsRef.current)) {
-          pc.addTrack(track, localStreamRef.current!);
-          if (socketRef.current) {
-            await createOffer(peerId, socketRef.current);
-          }
-        }
-      } catch {
-        setCamOn(false);
-      }
-    } else {
-      localStreamRef.current?.getVideoTracks().forEach((t) => {
-        t.stop();
-        localStreamRef.current?.removeTrack(t);
-      });
-    }
-  };
-
-  const stopScreenShare = async () => {
-    screenStreamRef.current?.getTracks().forEach((t) => t.stop());
-    screenStreamRef.current = null;
-    setScreenOn(false);
-    setPresenterId((prev) => (prev === socketRef.current?.id ? null : prev));
-    socketRef.current?.emit('meet.screen_share', { roomId, sharing: false });
-
-    let camTrack = localStreamRef.current?.getVideoTracks().find((t) => t.readyState === 'live') || null;
-    if (camOn && !camTrack) {
-      try {
-        const vidStream = await navigator.mediaDevices.getUserMedia({ video: true });
-        camTrack = vidStream.getVideoTracks()[0] || null;
-        if (camTrack) {
-          if (!localStreamRef.current) localStreamRef.current = new MediaStream();
-          localStreamRef.current.addTrack(camTrack);
-        }
-      } catch {
-        // ignore
-      }
-    }
-
-    for (const pc of Object.values(pcsRef.current)) {
-      const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video');
-      if (videoSender) {
-        await videoSender.replaceTrack(camTrack).catch(() => {});
-      }
-    }
-    if (localVideoRef.current) {
-      localVideoRef.current.srcObject = localStreamRef.current;
-      localVideoRef.current.play().catch(() => {});
+    if (roomRef.current) {
+      await roomRef.current.localParticipant.setCameraEnabled(next).catch(() => setCamOn(!next));
     }
   };
 
   const toggleScreenShare = async () => {
-    if (screenOn) {
-      await stopScreenShare();
-      return;
-    }
     if (!navigator.mediaDevices?.getDisplayMedia) {
       setNotice('Screen sharing is not supported on this mobile browser.');
       setTimeout(() => setNotice(null), 3500);
       return;
     }
-    try {
-      const scr = await navigator.mediaDevices.getDisplayMedia({ video: true });
-      const track = scr.getVideoTracks()[0];
-      screenStreamRef.current = scr;
-      setScreenOn(true);
-      setPresenterId(socketRef.current?.id || null);
-      socketRef.current?.emit('meet.screen_share', { roomId, sharing: true });
-      if (localVideoRef.current) {
-        localVideoRef.current.srcObject = scr;
-        localVideoRef.current.play().catch(() => {});
-      }
-      for (const [peerId, pc] of Object.entries(pcsRef.current)) {
-        const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video');
-        if (videoSender) {
-          await videoSender.replaceTrack(track);
-        } else {
-          pc.addTrack(track, scr);
-          if (socketRef.current) {
-            await createOffer(peerId, socketRef.current);
-          }
-        }
-      }
-      track.onended = () => {
-        stopScreenShare();
-      };
-    } catch {
-      setScreenOn(false);
+    const next = !screenOn;
+    setScreenOn(next);
+    if (roomRef.current) {
+      await roomRef.current.localParticipant.setScreenShareEnabled(next).catch(() => setScreenOn(!next));
     }
   };
 
@@ -503,6 +409,9 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     );
   }
 
+  const hasPresenter = screenOn || lkPeers.some((p) => p.isScreenShare);
+  const participantCount = Math.max(peers.length, 1 + lkPeers.length);
+
   return (
     <div className="fixed inset-0 h-[100dvh] w-screen bg-[#0F172A] text-white flex flex-col overflow-hidden">
       {/* Top Bar */}
@@ -511,7 +420,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
           <span className="font-bold text-sm sm:text-base">Instant Meeting</span>
           <span className="text-xs text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full flex items-center gap-1">
-            <Users className="w-3 h-3" /> {peers.length}
+            <Users className="w-3 h-3" /> {participantCount}
           </span>
         </div>
         <button
@@ -558,181 +467,76 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         </div>
       )}
 
-      {/* Video Grid / Google Meet Spotlight Stage */}
-      {presenterId ? (
-        <main className="flex-1 p-3 flex flex-col lg:flex-row gap-3 overflow-hidden min-h-0">
-          {/* Main Presenter Stage */}
-          <div className="flex-1 min-h-0 relative bg-black border border-slate-700/80 rounded-2xl flex items-center justify-center overflow-hidden">
-            {presenterId === socketRef.current?.id ? (
-              <video
-                ref={localVideoRef}
-                autoPlay
-                muted
-                playsInline
-                className="w-full h-full object-contain"
-              />
-            ) : remoteStreams[presenterId] ? (
-              <video
-                autoPlay
-                playsInline
-                onLoadedMetadata={(e) => {
-                  (e.currentTarget as HTMLVideoElement).play().catch(() => {});
-                }}
-                ref={(el) => {
-                  const s = remoteStreams[presenterId];
-                  if (el && s && el.srcObject !== s) el.srcObject = s;
-                }}
-                className="w-full h-full object-contain"
-              />
-            ) : (
-              <div className="text-slate-400 text-sm">Loading presentation...</div>
-            )}
-            <span className="absolute bottom-3 left-3 px-3 py-1 bg-black/70 rounded-lg text-xs font-semibold flex items-center gap-1.5">
-              <MonitorUp className="w-3.5 h-3.5 text-indigo-400" />
-              {presenterId === socketRef.current?.id
-                ? `${displayName} (You) are presenting`
-                : `${peers.find((p) => p.id === presenterId)?.name || 'Participant'} is presenting`}
-            </span>
-          </div>
-
-          {/* Filmstrip */}
-          <div className="lg:w-64 flex lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto flex-shrink-0">
-            {presenterId !== socketRef.current?.id && (
-              <div className="w-44 lg:w-full relative bg-[#1E293B] border border-slate-700/80 rounded-2xl aspect-video flex flex-col items-center justify-center overflow-hidden flex-shrink-0">
-                {camOn ? (
-                  <video
-                    ref={localVideoRef}
-                    autoPlay
-                    muted
-                    playsInline
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center text-lg font-bold">
-                    {(displayName || 'Y')[0].toUpperCase()}
-                  </div>
-                )}
-                <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-black/60 rounded-md text-[11px] font-medium">
-                  {displayName} (You)
-                </span>
-              </div>
-            )}
-            {peers
-              .filter((p) => p.id !== socketRef.current?.id && p.id !== presenterId)
-              .map((peer) => {
-                const stream = remoteStreams[peer.id];
-                return (
-                  <div
-                    key={peer.id}
-                    className="w-44 lg:w-full relative bg-[#1E293B] border border-slate-700/80 rounded-2xl aspect-video flex flex-col items-center justify-center overflow-hidden flex-shrink-0"
-                  >
-                    {stream ? (
-                      <video
-                        autoPlay
-                        playsInline
-                        onLoadedMetadata={(e) => {
-                          (e.currentTarget as HTMLVideoElement).play().catch(() => {});
-                        }}
-                        ref={(el) => {
-                          if (el && el.srcObject !== stream) el.srcObject = stream;
-                        }}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-12 h-12 rounded-xl bg-emerald-600 flex items-center justify-center text-lg font-bold">
-                        {(peer.name || 'G')[0].toUpperCase()}
-                      </div>
-                    )}
-                    <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-black/60 rounded-md text-[11px] font-medium">
-                      {peer.name}
-                    </span>
-                  </div>
-                );
-              })}
-          </div>
-        </main>
-      ) : (
-        <main
-          className={`flex-1 p-4 overflow-y-auto grid gap-4 place-content-center ${
-            peers.length <= 1
-              ? 'grid-cols-1 max-w-3xl mx-auto w-full'
-              : peers.length === 2
-              ? 'grid-cols-1 sm:grid-cols-2'
-              : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+      {/* Video Grid */}
+      <main
+        className={`flex-1 p-4 overflow-y-auto grid gap-4 min-h-0 ${
+          hasPresenter
+            ? 'grid-cols-1 lg:grid-cols-4'
+            : participantCount <= 1
+            ? 'grid-cols-1 max-w-3xl mx-auto w-full'
+            : participantCount === 2
+            ? 'grid-cols-1 sm:grid-cols-2'
+            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+        }`}
+      >
+        {/* Local Tile */}
+        <div
+          className={`relative bg-[#1E293B] border border-slate-700/80 rounded-2xl min-h-[220px] flex flex-col items-center justify-center overflow-hidden ${
+            screenOn ? 'lg:col-span-3 lg:order-first bg-black' : ''
           }`}
         >
-          {/* Local Tile */}
-          <div className="relative bg-[#1E293B] border border-slate-700/80 rounded-2xl aspect-video flex flex-col items-center justify-center overflow-hidden">
-            {camOn || screenOn ? (
-              <video
-                ref={localVideoRef}
+          {screenOn ? (
+            <video ref={screenVideoRef} autoPlay muted playsInline className="w-full h-full object-contain" />
+          ) : camOn ? (
+            <video ref={localVideoRef} autoPlay muted playsInline className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center text-2xl font-bold">
+              {(displayName || 'Y')[0].toUpperCase()}
+            </div>
+          )}
+          <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium">
+            {displayName} (You)
+          </span>
+        </div>
+
+        {/* Remote Tiles (LiveKit SFU) */}
+        {lkPeers.map((peer) => (
+          <div
+            key={peer.identity}
+            className={`relative bg-[#1E293B] border border-slate-700/80 rounded-2xl min-h-[220px] flex flex-col items-center justify-center overflow-hidden ${
+              peer.isScreenShare ? 'lg:col-span-3 lg:order-first bg-black' : ''
+            }`}
+          >
+            {peer.audioTrack && (
+              <audio
                 autoPlay
-                muted
                 playsInline
-                className="w-full h-full object-cover"
+                ref={(el) => {
+                  if (el && peer.audioTrack) peer.audioTrack.attach(el);
+                }}
+              />
+            )}
+            {peer.videoTrack ? (
+              <video
+                autoPlay
+                playsInline
+                muted
+                ref={(el) => {
+                  if (el && peer.videoTrack) peer.videoTrack.attach(el);
+                }}
+                className={`w-full h-full ${peer.isScreenShare ? 'object-contain bg-black' : 'object-cover'}`}
               />
             ) : (
-              <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center text-2xl font-bold">
-                {(displayName || 'Y')[0].toUpperCase()}
+              <div className="w-16 h-16 rounded-2xl bg-emerald-600 flex items-center justify-center text-2xl font-bold">
+                {(peer.name || 'G')[0].toUpperCase()}
               </div>
             )}
             <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium">
-              {displayName} (You)
+              {peer.name}
             </span>
           </div>
-
-          {/* Remote Tiles */}
-          {peers
-            .filter((p) => p.id !== socketRef.current?.id)
-            .map((peer) => {
-              const stream = remoteStreams[peer.id];
-              const hasVideo = !!stream?.getVideoTracks().some((t) => t.readyState === 'live');
-              return (
-                <div
-                  key={peer.id}
-                  className="relative bg-[#1E293B] border border-slate-700/80 rounded-2xl aspect-video flex flex-col items-center justify-center overflow-hidden"
-                >
-                  {stream && (
-                    <audio
-                      autoPlay
-                      playsInline
-                      ref={(el) => {
-                        if (el && el.srcObject !== stream) {
-                          el.srcObject = stream;
-                          el.play().catch(() => {});
-                        }
-                      }}
-                    />
-                  )}
-                  {hasVideo && stream ? (
-                    <video
-                      autoPlay
-                      playsInline
-                      muted
-                      onLoadedMetadata={(e) => {
-                        (e.currentTarget as HTMLVideoElement).play().catch(() => {});
-                      }}
-                      ref={(el) => {
-                        if (el && el.srcObject !== stream) {
-                          el.srcObject = stream;
-                          el.play().catch(() => {});
-                        }
-                      }}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-16 h-16 rounded-2xl bg-emerald-600 flex items-center justify-center text-2xl font-bold">
-                      {(peer.name || 'G')[0].toUpperCase()}
-                    </div>
-                  )}
-                  <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium">
-                    {peer.name}
-                  </span>
-                </div>
-              );
-            })}
-        </main>
-      )}
+        ))}
+      </main>
 
       {/* Bottom Controls */}
       <footer className="h-20 border-t border-slate-800 px-4 flex items-center justify-center gap-3 flex-shrink-0">

@@ -1,4 +1,5 @@
 import express from 'express';
+import { AccessToken } from 'livekit-server-sdk';
 import cors from 'cors';
 import helmet from 'helmet';
 import pinoHttp from 'pino-http';
@@ -46,6 +47,31 @@ export function createApp() {
   api.use(searchRoutes);
   api.use(webhookAdmin);
   api.use(productivityRoutes);
+  // Public guest-friendly LiveKit token for Google Meet-style Instant Meetings
+  api.post('/meet/:roomId/token', async (req, res, next) => {
+    try {
+      const apiKey = process.env.LIVEKIT_API_KEY;
+      const apiSecret = process.env.LIVEKIT_API_SECRET;
+      const url = process.env.LIVEKIT_URL;
+      if (!apiKey || !apiSecret || !url) {
+        return res.status(503).json({ error: 'LiveKit is not configured on server' });
+      }
+      const name = String(req.body?.name || 'Guest').slice(0, 60);
+      const identity = String(req.body?.identity || `guest-${Math.random().toString(36).slice(2, 10)}`);
+      const at = new AccessToken(apiKey, apiSecret, { identity, name, ttl: '6h' });
+      at.addGrant({
+        roomJoin: true,
+        room: `meet-${req.params.roomId}`,
+        canPublish: true,
+        canSubscribe: true,
+      });
+      const token = await at.toJwt();
+      res.json({ token, url });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   api.use(collaborationRoutes);
   api.use(adminRoutes);
 
