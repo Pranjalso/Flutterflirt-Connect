@@ -538,22 +538,22 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const participantCount = Math.max(peers.length, 1 + lkPeers.length);
 
   return (
-    <div className="fixed inset-0 h-[100dvh] w-screen bg-[#0F172A] text-white flex flex-col overflow-hidden">
+    <div className="fixed inset-0 h-[100dvh] w-screen bg-[#202124] text-white flex flex-col overflow-hidden">
       {/* Top Bar */}
-      <header className="h-14 px-4 border-b border-slate-800 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-2.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="font-bold text-sm sm:text-base">Instant Meeting</span>
-          <span className="text-xs text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full flex items-center gap-1">
+      <header className="h-14 px-3 sm:px-5 flex items-center justify-between flex-shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
+          <span className="font-medium text-sm sm:text-base truncate">FlutterFlirt Meet</span>
+          <span className="text-xs text-slate-300 bg-[#3c4043] px-2.5 py-0.5 rounded-full flex items-center gap-1 flex-shrink-0">
             <Users className="w-3 h-3" /> {participantCount}
           </span>
         </div>
         <button
           onClick={copyLink}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-xs font-semibold cursor-pointer transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#3c4043] hover:bg-[#4a4e52] rounded-full text-xs font-medium cursor-pointer transition-colors flex-shrink-0"
         >
-          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-          <span>{copied ? 'Link Copied!' : 'Copy Meeting Link'}</span>
+          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+          <span>{copied ? 'Copied' : 'Copy link'}</span>
         </button>
       </header>
 
@@ -792,76 +792,88 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       </main>
       )}
 
-      {/* Bottom Controls */}
-      <footer className="h-20 border-t border-slate-800 px-4 flex items-center justify-center gap-3 flex-shrink-0 relative">
-        <button
-          onClick={toggleMic}
-          className={`p-3.5 rounded-full cursor-pointer transition-colors ${
-            micOn ? 'bg-slate-800 hover:bg-slate-700' : 'bg-rose-600 hover:bg-rose-500'
-          }`}
-          title={micOn ? 'Mute Mic' : 'Unmute Mic'}
-        >
-          {micOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
-        </button>
-        <button
-          onClick={toggleCam}
-          className={`p-3.5 rounded-full cursor-pointer transition-colors ${
-            camOn ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-slate-800 hover:bg-slate-700'
-          }`}
-          title={camOn ? 'Turn Off Camera' : 'Turn On Camera'}
-        >
-          {camOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
-        </button>
-        <button
-          onClick={toggleScreenShare}
-          className={`p-3.5 rounded-full cursor-pointer transition-colors ${
-            screenOn ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-slate-800 hover:bg-slate-700'
-          }`}
-          title="Share Screen"
-        >
-          <MonitorUp className="w-5 h-5" />
-        </button>
-        <button
-          onClick={toggleHandRaise}
-          className={`p-3.5 rounded-full cursor-pointer transition-colors ${
-            handRaised ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700'
-          }`}
-          title={handRaised ? 'Lower Hand' : 'Raise Hand'}
-        >
-          <Hand className="w-5 h-5" />
-        </button>
-        <div className="relative">
-          <button
-            onClick={() => setShowReactions((v) => !v)}
-            className="p-3.5 rounded-full bg-slate-800 hover:bg-slate-700 cursor-pointer transition-colors"
-            title="Send Reaction"
-          >
-            <Smile className="w-5 h-5" />
-          </button>
-          {showReactions && (
-            <div className="absolute bottom-16 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-700 rounded-2xl p-2 flex gap-1 shadow-2xl z-50">
-              {['👍', '🎉', '❤️', '😂', '👏', '🔥'].map((e) => (
-                <button
-                  key={e}
-                  onClick={() => sendReaction(e)}
-                  className="p-1.5 hover:bg-slate-700 rounded-xl text-xl cursor-pointer"
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-          )}
+      {/* Bottom Controls (Google Meet Style) */}
+      <footer className="h-20 px-3 sm:px-6 flex items-center justify-between flex-shrink-0 relative">
+        <div className="hidden md:flex items-center gap-2 text-xs text-slate-300 font-medium min-w-[140px]">
+          <span className="truncate">{roomId}</span>
         </div>
-        <button
-          onClick={() => {
-            sessionStorage.removeItem('ff_meet_session');
-            socketRef.current?.emit('meet.leave', { roomId });
-            onExit();
-          }}
-          className="px-5 py-3 rounded-full bg-rose-600 hover:bg-rose-500 font-semibold text-sm flex items-center gap-2 cursor-pointer"
-        >
-          <PhoneOff className="w-4 h-4" /> Leave
-        </button>
+
+        <div className="flex items-center justify-center gap-2 sm:gap-3 mx-auto">
+          <button
+            onClick={toggleMic}
+            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+              micOn ? 'bg-[#3c4043] hover:bg-[#4a4e52] text-white' : 'bg-[#ea4335] hover:bg-[#d93025] text-white'
+            }`}
+            title={micOn ? 'Mute Mic' : 'Unmute Mic'}
+          >
+            {micOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+          </button>
+          <button
+            onClick={toggleCam}
+            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+              camOn ? 'bg-[#3c4043] hover:bg-[#4a4e52] text-white' : 'bg-[#ea4335] hover:bg-[#d93025] text-white'
+            }`}
+            title={camOn ? 'Turn Off Camera' : 'Turn On Camera'}
+          >
+            {camOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
+          </button>
+          <button
+            onClick={toggleScreenShare}
+            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+              screenOn ? 'bg-[#8ab4f8] text-[#202124]' : 'bg-[#3c4043] hover:bg-[#4a4e52] text-white'
+            }`}
+            title="Share Screen"
+          >
+            <MonitorUp className="w-5 h-5" />
+          </button>
+          <button
+            onClick={toggleHandRaise}
+            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+              handRaised ? 'bg-[#8ab4f8] text-[#202124]' : 'bg-[#3c4043] hover:bg-[#4a4e52] text-white'
+            }`}
+            title={handRaised ? 'Lower Hand' : 'Raise Hand'}
+          >
+            <Hand className="w-5 h-5" />
+          </button>
+          <div className="relative">
+            <button
+              onClick={() => setShowReactions((v) => !v)}
+              className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#3c4043] hover:bg-[#4a4e52] flex items-center justify-center cursor-pointer transition-colors"
+              title="Send Reaction"
+            >
+              <Smile className="w-5 h-5" />
+            </button>
+            {showReactions && (
+              <div className="absolute bottom-14 left-1/2 -translate-x-1/2 bg-[#2d2e30] border border-slate-700 rounded-full px-3 py-1.5 flex gap-1 shadow-2xl z-50">
+                {['👍', '🎉', '❤️', '😂', '👏', '🔥'].map((e) => (
+                  <button
+                    key={e}
+                    onClick={() => sendReaction(e)}
+                    className="p-1.5 hover:bg-white/10 rounded-full text-xl cursor-pointer"
+                  >
+                    {e}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            onClick={() => {
+              sessionStorage.removeItem('ff_meet_session');
+              socketRef.current?.emit('meet.leave', { roomId });
+              onExit();
+            }}
+            className="h-11 sm:h-12 px-4 sm:px-5 rounded-full bg-[#ea4335] hover:bg-[#d93025] font-medium text-sm flex items-center gap-2 cursor-pointer"
+            title="Leave call"
+          >
+            <PhoneOff className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="hidden md:flex items-center justify-end gap-2 text-xs text-slate-300 min-w-[140px]">
+          <Users className="w-4 h-4" />
+          <span>{participantCount} in call</span>
+        </div>
       </footer>
     </div>
   );
