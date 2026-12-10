@@ -74,17 +74,36 @@ export function createRealtime(http: HttpServer) {
 
     socket.on('meet.request_join', (payload: { roomId: string; name: string }) => {
       const { roomId, name } = payload || {};
-      const room = meetRooms.get(roomId);
-      if (!room) {
-        socket.emit('meet.error', { message: 'Meeting not found or has ended.' });
-        return;
-      }
-      if (room.hostSocketId === socket.id) {
+      let room = meetRooms.get(roomId);
+      if (!room && roomId?.startsWith('huddle-')) {
+        const peers = new Map<string, string>();
+        peers.set(socket.id, name || 'Member');
+        room = { hostSocketId: socket.id, peers };
+        meetRooms.set(roomId, room);
         socket.join(`meet:${roomId}`);
         socket.emit('meet.join_accepted', {
           roomId,
           peers: Array.from(room.peers.entries()).map(([id, n]) => ({ id, name: n })),
         });
+        return;
+      }
+      if (!room) {
+        socket.emit('meet.error', { message: 'Meeting not found or has ended.' });
+        return;
+      }
+      if (room.hostSocketId === socket.id || roomId?.startsWith('huddle-')) {
+        room.peers.set(socket.id, name || 'Member');
+        socket.join(`meet:${roomId}`);
+        socket.emit('meet.join_accepted', {
+          roomId,
+          peers: Array.from(room.peers.entries()).map(([id, n]) => ({ id, name: n })),
+        });
+        if (room.hostSocketId !== socket.id) {
+          io.to(`meet:${roomId}`).emit('meet.peer_joined', {
+            peerId: socket.id,
+            name: name || 'Member',
+          });
+        }
         return;
       }
       socket.data.pendingMeetName = name || 'Guest';

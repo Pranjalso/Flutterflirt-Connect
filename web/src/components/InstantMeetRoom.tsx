@@ -21,6 +21,7 @@ const SOCKET_BASE =
 interface InstantMeetRoomProps {
   roomId: string;
   isHost: boolean;
+  autoJoin?: boolean;
   defaultName?: string;
   onExit: () => void;
 }
@@ -38,6 +39,7 @@ interface JoinRequest {
 export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   roomId,
   isHost,
+  autoJoin = false,
   defaultName = '',
   onExit,
 }) => {
@@ -148,6 +150,14 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     socket.on('meet.signal', async (data: { fromId: string; signal: any }) => {
       await handleSignal(data.fromId, data.signal, socket);
     });
+
+    if (autoJoin) {
+      socket.on('connect', () => {
+        ensureMedia(true, false).then(() => {
+          socket.emit('meet.request_join', { roomId, name: displayName || 'Member' });
+        });
+      });
+    }
 
     socket.on('meet.screen_share', (data: { peerId: string; sharing: boolean }) => {
       setPresenterId((prev) => (data.sharing ? data.peerId : prev === data.peerId ? null : prev));

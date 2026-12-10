@@ -75,9 +75,14 @@ export const App: React.FC = () => {
   const [instantMeetRoom, setInstantMeetRoom] = useState<{
     roomId: string;
     isHost: boolean;
+    autoJoin?: boolean;
   } | null>(() => {
-    const m = new URLSearchParams(window.location.search).get('meet');
-    return m ? { roomId: m, isHost: false } : null;
+    const params = new URLSearchParams(window.location.search);
+    const m = params.get('meet');
+    if (m) return { roomId: m, isHost: false };
+    const h = params.get('huddle');
+    if (h) return { roomId: `huddle-${h}`, isHost: false, autoJoin: true };
+    return null;
   });
   const [inWorkspace, setInWorkspace] = useState<boolean>(
     () => localStorage.getItem('ff_in_workspace') === 'true'
@@ -441,6 +446,7 @@ export const App: React.FC = () => {
     } else {
       const h = await apiRequest(`/channels/${selectedChannel.id}/huddle/start`, { method: 'POST' });
       setActiveHuddle(h);
+      window.open(`${window.location.origin}/?huddle=${selectedChannel.id}`, '_blank');
     }
   };
 
@@ -499,6 +505,7 @@ export const App: React.FC = () => {
       <InstantMeetRoom
         roomId={instantMeetRoom.roomId}
         isHost={instantMeetRoom.isHost}
+        autoJoin={instantMeetRoom.autoJoin}
         defaultName={user?.full_name || ''}
         onExit={() => {
           setInstantMeetRoom(null);
