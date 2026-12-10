@@ -18,6 +18,8 @@ export const WorkspaceAdminModal: React.FC<WorkspaceAdminModalProps> = ({
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'member' | 'admin' | 'guest'>('member');
   const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState('');
+  const [inviteLoading, setInviteLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const [webhooks, setWebhooks] = useState<any[]>([]);
@@ -35,6 +37,8 @@ export const WorkspaceAdminModal: React.FC<WorkspaceAdminModalProps> = ({
 
   const handleCreateInvite = async (e: React.FormEvent) => {
     e.preventDefault();
+    setInviteError('');
+    setInviteLoading(true);
     try {
       const res = await apiRequest<{ token: string }>(`/workspaces/${workspaceId}/invites`, {
         method: 'POST',
@@ -43,9 +47,16 @@ export const WorkspaceAdminModal: React.FC<WorkspaceAdminModalProps> = ({
           role: inviteRole,
         }),
       });
-      setInviteToken(res.token);
-    } catch (err) {
+      if (!res?.token) {
+        setInviteError('Invite token was not returned by server.');
+      } else {
+        setInviteToken(res.token);
+      }
+    } catch (err: any) {
       console.error(err);
+      setInviteError(err?.message || 'Failed to generate invite token (Admin/Owner permission required).');
+    } finally {
+      setInviteLoading(false);
     }
   };
 
@@ -130,10 +141,17 @@ export const WorkspaceAdminModal: React.FC<WorkspaceAdminModalProps> = ({
               </div>
               <button
                 type="submit"
-                className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold"
+                disabled={inviteLoading}
+                className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl text-sm font-semibold cursor-pointer"
               >
-                Generate Invite Token
+                {inviteLoading ? 'Generating...' : 'Generate Invite Token'}
               </button>
+
+              {inviteError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium">
+                  {inviteError}
+                </div>
+              )}
 
               {inviteToken && (
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-2">
