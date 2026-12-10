@@ -25,6 +25,7 @@ import {
   Send,
   X,
   UserX,
+  Users,
 } from 'lucide-react';
 import { apiRequest } from '../api';
 import { Channel, User } from '../types';
@@ -65,6 +66,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   const [handRaised, setHandRaised] = useState(false);
   const [raisedHands, setRaisedHands] = useState<Record<string, boolean>>({});
   const [chatOpen, setChatOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<
@@ -334,9 +336,18 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-bold text-sm">Huddle in #{channel.name || 'DM'}</span>
               <span className="text-xs text-slate-400 font-mono">{formatTime(seconds)}</span>
-              <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-medium">
-                {1 + remotePeers.length} in meeting
-              </span>
+              <button
+                onClick={() => {
+                  setPeopleOpen((v) => !v);
+                  setChatOpen(false);
+                }}
+                className={`px-2 py-0.5 rounded-full text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-colors ${
+                  peopleOpen ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+                title="Show everyone"
+              >
+                <Users className="w-3 h-3" /> {1 + remotePeers.length} in meeting
+              </button>
             </div>
             <div className="flex items-center gap-1.5">
               <button
@@ -598,6 +609,49 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
             </button>
           </div>
         </div>
+        {peopleOpen && (
+          <aside className="fixed inset-y-0 right-0 z-[95] w-full sm:w-80 bg-[#292a2d] border-l border-slate-700/80 flex flex-col shadow-2xl text-white">
+            <div className="h-14 px-4 border-b border-slate-700/80 flex items-center justify-between">
+              <span className="font-semibold text-sm">People ({1 + remotePeers.length})</span>
+              <button
+                onClick={() => setPeopleOpen(false)}
+                className="p-1.5 rounded-full hover:bg-white/10 text-slate-300 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#3c4043]/60">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold flex-shrink-0">
+                    {(currentUser?.full_name || 'Y')[0].toUpperCase()}
+                  </div>
+                  <div className="text-xs font-semibold text-white truncate">
+                    {currentUser?.full_name} (You)
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  {handRaised && <Hand className="w-3.5 h-3.5 text-amber-400" />}
+                  {micOn ? <Mic className="w-3.5 h-3.5 text-slate-300" /> : <MicOff className="w-3.5 h-3.5 text-rose-400" />}
+                </div>
+              </div>
+              {remotePeers.map((peer) => (
+                <div key={peer.userId} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[#3c4043]/40">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center text-xs font-bold flex-shrink-0">
+                      {(peer.name || 'M')[0].toUpperCase()}
+                    </div>
+                    <div className="text-xs font-medium text-white truncate">{peer.name}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {raisedHands[peer.userId] && <Hand className="w-3.5 h-3.5 text-amber-400" />}
+                    {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-slate-400" />}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </aside>
+        )}
         {chatOpen && (
           <aside className="fixed inset-y-0 right-0 z-[95] w-full sm:w-80 bg-[#292a2d] border-l border-slate-700/80 flex flex-col shadow-2xl text-white">
             <div className="h-14 px-4 border-b border-slate-700/80 flex items-center justify-between">
