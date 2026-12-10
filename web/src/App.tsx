@@ -444,7 +444,7 @@ export const App: React.FC = () => {
     } else {
       const h = await apiRequest(`/channels/${selectedChannel.id}/huddle/start`, { method: 'POST' });
       setActiveHuddle(h);
-      window.open(`${window.location.origin}/?huddle=${selectedChannel.id}`, '_blank');
+      setHuddleDefaultExpanded(true);
     }
   };
 
@@ -1327,8 +1327,7 @@ export const App: React.FC = () => {
             </button>
             <button
               onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                window.open(url, "_blank");
+                joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
                 setIncomingHuddleInvite(null);
               }}
               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
