@@ -273,9 +273,16 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           setTimeout(() => {
             setFloatingReactions((prev) => prev.filter((r) => r.id !== id));
           }, 2600);
-        } else if (msg.type === 'hand' && participant?.identity) {
-          if (msg.raised) playChime(587);
-          setRaisedHands((prev) => ({ ...prev, [participant.identity]: !!msg.raised }));
+        } else if (msg.type === 'hand') {
+          const key = participant?.identity || msg.name || '';
+          if (msg.raised) {
+            playChime(587);
+            setNotice(`✋ ${msg.name || participant?.name || 'Someone'} raised their hand`);
+            setTimeout(() => setNotice(null), 4000);
+          }
+          if (key) {
+            setRaisedHands((prev) => ({ ...prev, [key]: !!msg.raised }));
+          }
         } else if (msg.type === 'chat' && msg.text) {
           playChime(659.25);
           setChatMessages((prev) => [
@@ -747,6 +754,11 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                     {!peer.videoTrack && <VideoOff className="w-3 h-3 text-rose-400" />}
                     <span>{peer.name}</span>
                   </span>
+                  {raisedHands[peer.identity] && (
+                    <span className="absolute top-2 left-2 px-2 py-0.5 bg-amber-500 text-slate-950 rounded-full text-[10px] font-semibold flex items-center gap-1 shadow">
+                      <Hand className="w-3 h-3" /> Hand
+                    </span>
+                  )}
                   {(isHost || savedSession?.isHost) && (
                     <button
                       onClick={() => handleBlockUser(peer.identity)}
