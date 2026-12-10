@@ -444,6 +444,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                 </div>
               )}
               <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 text-xs font-medium text-white flex items-center gap-1.5">
+                {micOn ? <Mic className="w-3.5 h-3.5 text-emerald-400" /> : <MicOff className="w-3.5 h-3.5 text-rose-400" />}
                 {!camOn && !screenOn && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
                 <span>{currentUser?.full_name} (You)</span>
               </div>
@@ -504,6 +505,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                   </div>
                 )}
                 <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 text-xs font-medium text-white flex items-center gap-1.5">
+                  {peer.audioTrack ? <Mic className="w-3.5 h-3.5 text-emerald-400" /> : <MicOff className="w-3.5 h-3.5 text-rose-400" />}
                   {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
                   <span>{peer.name}</span>
                 </div>
