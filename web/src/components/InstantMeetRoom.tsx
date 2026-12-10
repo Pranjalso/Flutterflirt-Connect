@@ -206,8 +206,6 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       if (data.peerId === socket.id) return;
       if (data.raised) {
         playChime(587);
-        setNotice(`✋ ${data.name || 'Someone'} raised their hand`);
-        setTimeout(() => setNotice(null), 4000);
       }
       setRaisedHands((prev) => ({ ...prev, [data.peerId]: !!data.raised }));
     });
@@ -287,8 +285,6 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           const key = participant?.identity || msg.name || '';
           if (msg.raised) {
             playChime(587);
-            setNotice(`✋ ${msg.name || participant?.name || 'Someone'} raised their hand`);
-            setTimeout(() => setNotice(null), 4000);
           }
           if (key) {
             setRaisedHands((prev) => ({ ...prev, [key]: !!msg.raised }));
