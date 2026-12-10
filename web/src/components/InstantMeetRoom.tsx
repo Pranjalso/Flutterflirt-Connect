@@ -302,20 +302,33 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         localVideoRef.current.play().catch(() => {});
       }
       for (const [peerId, pc] of Object.entries(pcsRef.current)) {
-        pc.addTrack(track, scr);
-        if (socketRef.current) {
-          await createOffer(peerId, socketRef.current);
+        const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video');
+        if (videoSender) {
+          await videoSender.replaceTrack(track);
+        } else {
+          pc.addTrack(track, scr);
+          if (socketRef.current) {
+            await createOffer(peerId, socketRef.current);
+          }
         }
       }
-      track.onended = () => {
+      const restoreCameraOrClear = async () => {
         screenStreamRef.current = null;
         setScreenOn(false);
         setPresenterId((prev) => (prev === socketRef.current?.id ? null : prev));
         socketRef.current?.emit('meet.screen_share', { roomId, sharing: false });
+        const camTrack = localStreamRef.current?.getVideoTracks()[0] || null;
+        for (const pc of Object.values(pcsRef.current)) {
+          const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video');
+          if (videoSender) {
+            await videoSender.replaceTrack(camTrack);
+          }
+        }
         if (localVideoRef.current) {
           localVideoRef.current.srcObject = localStreamRef.current;
         }
       };
+      track.onended = restoreCameraOrClear;
     } catch {
       setScreenOn(false);
     }
@@ -434,7 +447,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   }
 
   return (
-    <div className="h-screen w-screen bg-[#0F172A] text-white flex flex-col overflow-hidden">
+    <div className="fixed inset-0 h-[100dvh] w-screen bg-[#0F172A] text-white flex flex-col overflow-hidden">
       {/* Top Bar */}
       <header className="h-14 px-4 border-b border-slate-800 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2.5">
