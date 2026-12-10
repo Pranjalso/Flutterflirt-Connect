@@ -110,7 +110,11 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
     };
 
     const joinRoom = () => {
-      socket.emit('huddle.join', { channel_id: channel.id });
+      const joinHuddleRoom = () => {
+        socket.emit('huddle.join', { channel_id: channel.id });
+      };
+      if (socket.connected) joinHuddleRoom();
+      socket.on('connect', joinHuddleRoom);
     };
     if (socket.connected) joinRoom();
     socket.on('connect', joinRoom);
