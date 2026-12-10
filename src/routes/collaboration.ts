@@ -205,6 +205,13 @@ r.post('/channels/:id/huddle/start', ah(async (req, res) => {
     [ch.workspace_id, ch.id, uid(req)],
   );
   emitToChannel(ch.id, 'huddle.started', huddle);
+  const starter = await one<{ full_name: string }>(`SELECT full_name FROM users WHERE id = $1`, [uid(req)]);
+  emitToChannel(ch.id, 'huddle.invite', {
+    channel_id: ch.id,
+    channel_name: ch.name || 'Direct Message',
+    started_by: uid(req),
+    started_by_name: starter?.full_name || 'Someone',
+  });
   res.status(201).json(huddle);
 }));
 
