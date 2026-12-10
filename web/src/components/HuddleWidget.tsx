@@ -508,6 +508,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                     <video
                       autoPlay
                       playsInline
+                      muted
                       onLoadedMetadata={(e) => { e.currentTarget.play().catch(() => {}); }}
                       className={`h-full w-full rounded-xl ${
                         presenterId === peer.userId ? 'object-contain bg-black' : 'object-cover'
