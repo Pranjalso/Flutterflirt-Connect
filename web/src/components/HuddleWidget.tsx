@@ -47,6 +47,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   const camStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const [remotePeers, setRemotePeers] = useState<Array<{ userId: string; stream?: MediaStream }>>([]);
 
   // WebRTC Peer Connection + Socket.IO Huddle Room
@@ -132,6 +133,11 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
       if (!pc) pc = createPeer(from, false);
       if (signal.type === 'offer') {
         await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+        const queued = pendingIceRef.current.get(from) || [];
+        pendingIceRef.current.delete(from);
+        for (const cand of queued) {
+          await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        }
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         socket.emit('huddle.signal', {
@@ -141,8 +147,19 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
         });
       } else if (signal.type === 'answer') {
         await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+        const queued = pendingIceRef.current.get(from) || [];
+        pendingIceRef.current.delete(from);
+        for (const cand of queued) {
+          await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+        }
       } else if (signal.type === 'ice' && signal.candidate) {
-        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate)).catch(() => {});
+        if (pc.remoteDescription) {
+          await pc.addIceCandidate(new RTCIceCandidate(signal.candidate)).catch(() => {});
+        } else {
+          const list = pendingIceRef.current.get(from) || [];
+          list.push(signal.candidate);
+          pendingIceRef.current.set(from, list);
+        }
       }
     };
 
