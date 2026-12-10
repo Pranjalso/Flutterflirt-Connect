@@ -396,7 +396,13 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                 {isFullscreen ? 'Exit Full' : 'Full Screen'}
               </button>
               <button
-                onClick={() => setExpanded(false)}
+                onClick={() => {
+                  if (document.fullscreenElement) {
+                    document.exitFullscreen?.().catch(() => {});
+                  }
+                  setIsFullscreen(false);
+                  setExpanded(false);
+                }}
                 title="Minimize Huddle"
                 className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/60 cursor-pointer"
               >
