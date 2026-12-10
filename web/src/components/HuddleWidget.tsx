@@ -54,7 +54,11 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
 
     const createPeer = (remoteUserId: string, initiator: boolean) => {
       const pc = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+        ],
       });
       peersRef.current.set(remoteUserId, pc);
 
@@ -404,6 +408,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                       ref={(el) => {
                         if (el && peer.stream && el.srcObject !== peer.stream) {
                           el.srcObject = peer.stream;
+                          el.play().catch(() => {});
                         }
                       }}
                     />
@@ -417,6 +422,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                       ref={(el) => {
                         if (el && peer.stream && el.srcObject !== peer.stream) {
                           el.srcObject = peer.stream;
+                          el.play().catch(() => {});
                         }
                       }}
                     />
