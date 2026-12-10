@@ -103,6 +103,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     Array<{ id: number; emoji: string; name: string }>
   >([]);
   const [chatOpen, setChatOpen] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<
@@ -612,9 +613,18 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
           <span className="font-medium text-sm sm:text-base truncate">FlutterFlirt Meet</span>
-          <span className="text-xs text-slate-300 bg-[#3c4043] px-2.5 py-0.5 rounded-full flex items-center gap-1 flex-shrink-0">
+          <button
+            onClick={() => {
+              setPeopleOpen((v) => !v);
+              setChatOpen(false);
+            }}
+            className={`text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1 flex-shrink-0 cursor-pointer transition-colors ${
+              peopleOpen ? 'bg-[#8ab4f8] text-[#202124] font-semibold' : 'text-slate-300 bg-[#3c4043] hover:bg-[#4a4e52]'
+            }`}
+            title="Show everyone"
+          >
             <Users className="w-3 h-3" /> {participantCount}
-          </span>
+          </button>
         </div>
         <button
           onClick={copyLink}
@@ -974,7 +984,20 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         <div className="hidden md:flex items-center justify-end gap-2 text-xs text-slate-300 min-w-[140px]">
           <button
             onClick={() => {
+              setPeopleOpen((v) => !v);
+              setChatOpen(false);
+            }}
+            className={`relative p-2.5 rounded-full cursor-pointer transition-colors ${
+              peopleOpen ? 'bg-[#8ab4f8] text-[#202124]' : 'hover:bg-[#3c4043] text-slate-200'
+            }`}
+            title="Show everyone"
+          >
+            <Users className="w-5 h-5" />
+          </button>
+          <button
+            onClick={() => {
               setChatOpen((v) => !v);
+              setPeopleOpen(false);
               setUnreadChat(0);
             }}
             className={`relative p-2.5 rounded-full cursor-pointer transition-colors ${
@@ -1008,6 +1031,68 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           </span>
         )}
       </button>
+
+      {/* Google Meet People / Participants Drawer */}
+      {peopleOpen && (
+        <aside className="fixed inset-y-0 right-0 z-[95] w-full sm:w-80 bg-[#292a2d] border-l border-slate-700/80 flex flex-col shadow-2xl">
+          <div className="h-14 px-4 border-b border-slate-700/80 flex items-center justify-between">
+            <span className="font-semibold text-sm">People ({participantCount})</span>
+            <button
+              onClick={() => setPeopleOpen(false)}
+              className="p-1.5 rounded-full hover:bg-white/10 text-slate-300 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+            {/* Local User */}
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#3c4043]/60">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold flex-shrink-0">
+                  {(displayName || 'Y')[0].toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-white truncate">
+                    {displayName} (You)
+                  </div>
+                  {(isHost || savedSession?.isHost) && (
+                    <div className="text-[10px] text-emerald-400 font-medium">Meeting host</div>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                {handRaised && <Hand className="w-3.5 h-3.5 text-amber-400" />}
+                {micOn ? <Mic className="w-3.5 h-3.5 text-slate-300" /> : <MicOff className="w-3.5 h-3.5 text-rose-400" />}
+              </div>
+            </div>
+
+            {/* Remote Participants */}
+            {remoteList.map((peer) => (
+              <div key={peer.identity} className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[#3c4043]/40">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center text-xs font-bold flex-shrink-0">
+                    {(peer.name || 'G')[0].toUpperCase()}
+                  </div>
+                  <div className="text-xs font-medium text-white truncate">{peer.name}</div>
+                </div>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  {raisedHands[peer.identity] && <Hand className="w-3.5 h-3.5 text-amber-400" />}
+                  {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-slate-400" />}
+                  {(isHost || savedSession?.isHost) && (
+                    <button
+                      onClick={() => handleBlockUser(peer.identity)}
+                      title="Remove & block from meeting"
+                      className="p-1 rounded-full hover:bg-rose-600 text-slate-300 hover:text-white cursor-pointer"
+                    >
+                      <UserX className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </aside>
+      )}
 
       {/* Google Meet In-Call Chat Drawer */}
       {chatOpen && (
