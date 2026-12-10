@@ -55,6 +55,7 @@ export function createRealtime(http: HttpServer) {
     {
       hostSocketId: string;
       peers: Map<string, string>; // socketId -> displayName
+      blockedNames: Set<string>;
     }
   >();
 
@@ -67,7 +68,7 @@ export function createRealtime(http: HttpServer) {
       if (!roomId) return;
       const peers = new Map<string, string>();
       peers.set(socket.id, name || 'Host');
-      meetRooms.set(roomId, { hostSocketId: socket.id, peers });
+      meetRooms.set(roomId, { hostSocketId: socket.id, peers, blockedNames: new Set() });
       socket.join(`meet:${roomId}`);
       socket.emit('meet.created', { roomId });
     });
@@ -78,7 +79,7 @@ export function createRealtime(http: HttpServer) {
       if (!room && roomId?.startsWith('huddle-')) {
         const peers = new Map<string, string>();
         peers.set(socket.id, name || 'Member');
-        room = { hostSocketId: socket.id, peers };
+        room = { hostSocketId: socket.id, peers, blockedNames: new Set() };
         meetRooms.set(roomId, room);
         socket.join(`meet:${roomId}`);
         socket.emit('meet.join_accepted', {
@@ -89,6 +90,10 @@ export function createRealtime(http: HttpServer) {
       }
       if (!room) {
         socket.emit('meet.error', { message: 'Meeting not found or has ended.' });
+        return;
+      }
+      if (room.blockedNames.has((name || '').trim().toLowerCase())) {
+        socket.emit('meet.error', { message: 'You have been removed from this meeting by the host.' });
         return;
       }
       if (room.hostSocketId === socket.id || roomId?.startsWith('huddle-')) {
@@ -162,6 +167,22 @@ export function createRealtime(http: HttpServer) {
         peerId: socket.id,
         sharing: !!payload.sharing,
       });
+    });
+
+    socket.on('meet.block_user', (payload: { roomId: string; targetId: string }) => {
+      const room = meetRooms.get(payload?.roomId);
+      if (!room || room.hostSocketId !== socket.id || !payload?.targetId) return;
+      const targetName = room.peers.get(payload.targetId);
+      if (targetName) {
+        room.blockedNames.add(targetName.trim().toLowerCase());
+      }
+      room.peers.delete(payload.targetId);
+      const targetSocket = io.sockets.sockets.get(payload.targetId);
+      if (targetSocket) {
+        targetSocket.leave(`meet:${payload.roomId}`);
+        targetSocket.emit('meet.blocked', { roomId: payload.roomId });
+      }
+      io.to(`meet:${payload.roomId}`).emit('meet.peer_left', { peerId: payload.targetId });
     });
 
     socket.on('meet.leave', (payload: { roomId: string }) => {

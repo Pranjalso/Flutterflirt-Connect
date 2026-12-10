@@ -185,6 +185,13 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       setStage('error');
     });
 
+    socket.on('meet.blocked', () => {
+      sessionStorage.removeItem('ff_meet_session');
+      roomRef.current?.disconnect();
+      setErrorMsg('You were removed from this meeting by the host.');
+      setStage('error');
+    });
+
     socket.on('meet.peer_joined', (data: { peerId: string; name: string }) => {
       setPeers((prev) =>
         prev.some((p) => p.id === data.peerId) ? prev : [...prev, { id: data.peerId, name: data.name }]
@@ -367,6 +374,10 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const handleRespondJoin = (requestId: string, accepted: boolean) => {
     socketRef.current?.emit('meet.respond_join', { roomId, requestId, accepted });
     setJoinRequests((prev) => prev.filter((r) => r.requestId !== requestId));
+  };
+
+  const handleBlockUser = (targetId: string) => {
+    socketRef.current?.emit('meet.block_user', { roomId, targetId });
   };
 
   const toggleMic = async () => {
@@ -736,6 +747,15 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                     {!peer.videoTrack && <VideoOff className="w-3 h-3 text-rose-400" />}
                     <span>{peer.name}</span>
                   </span>
+                  {(isHost || savedSession?.isHost) && (
+                    <button
+                      onClick={() => handleBlockUser(peer.identity)}
+                      title="Remove & block from meeting"
+                      className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 hover:bg-rose-600 text-white cursor-pointer transition-colors"
+                    >
+                      <UserX className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               ))}
           </div>
@@ -826,6 +846,15 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
               {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
               <span>{peer.name}</span>
             </span>
+            {(isHost || savedSession?.isHost) && (
+              <button
+                onClick={() => handleBlockUser(peer.identity)}
+                title="Remove & block from meeting"
+                className="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-rose-600 text-white cursor-pointer transition-colors"
+              >
+                <UserX className="w-4 h-4" />
+              </button>
+            )}
           </div>
         ))}
       </main>
