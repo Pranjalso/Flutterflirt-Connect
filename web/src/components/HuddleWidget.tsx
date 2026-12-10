@@ -37,6 +37,8 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   const [camOn, setCamOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
   const [presenterId, setPresenterId] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const huddleContainerRef = useRef<HTMLDivElement>(null);
   const [seconds, setSeconds] = useState(0);
   const [floatingReactions, setFloatingReactions] = useState<Array<{ id: number; emoji: string }>>([]);
   const [showReactions, setShowReactions] = useState(false);
@@ -348,7 +350,12 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   if (expanded) {
     return (
       <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-        <div className="bg-[#1E293B] text-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-700 flex flex-col">
+        <div
+          ref={huddleContainerRef}
+          className={`bg-[#1E293B] text-white shadow-2xl overflow-hidden border border-slate-700 flex flex-col ${
+            isFullscreen ? 'fixed inset-0 h-[100dvh] w-screen rounded-none' : 'rounded-2xl max-w-5xl w-full'
+          }`}
+        >
           {/* Header */}
           <div className="px-5 py-3.5 border-b border-slate-700/80 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -372,6 +379,21 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                 className="px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
               >
                 Copy Link
+              </button>
+              <button
+                onClick={() => {
+                  const el = huddleContainerRef.current;
+                  if (!el) return;
+                  if (!document.fullscreenElement) {
+                    el.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => setIsFullscreen(true));
+                  } else {
+                    document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => setIsFullscreen(false));
+                  }
+                }}
+                title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+                className="px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg cursor-pointer"
+              >
+                {isFullscreen ? 'Exit Full' : 'Full Screen'}
               </button>
               <button
                 onClick={() => setExpanded(false)}
