@@ -312,8 +312,12 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
 
             {/* Local User Tile */}
             <div
-              className={`w-full h-full min-h-[220px] rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
-                screenOn ? 'lg:col-span-3 lg:order-first bg-black' : ''
+              className={`w-full rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
+                screenOn
+                  ? 'h-full min-h-[220px] lg:col-span-3 lg:order-first bg-black'
+                  : hasPresenter
+                  ? 'aspect-video self-center max-h-48'
+                  : 'h-full min-h-[220px]'
               }`}
             >
               {screenOn ? (
@@ -342,8 +346,12 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
             {remotePeers.map((peer) => (
               <div
                 key={peer.userId}
-                className={`w-full h-full min-h-[220px] rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
-                  peer.isScreenShare ? 'lg:col-span-3 lg:order-first bg-black' : ''
+                className={`w-full rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
+                  peer.isScreenShare
+                    ? 'h-full min-h-[220px] lg:col-span-3 lg:order-first bg-black'
+                    : hasPresenter
+                    ? 'aspect-video self-center max-h-48'
+                    : 'h-full min-h-[220px]'
                 }`}
               >
                 {peer.audioTrack && (
