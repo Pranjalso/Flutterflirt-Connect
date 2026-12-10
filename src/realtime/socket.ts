@@ -169,6 +169,15 @@ export function createRealtime(http: HttpServer) {
       });
     });
 
+    socket.on('meet.hand_raise', (payload: { roomId: string; raised: boolean; name?: string }) => {
+      if (!payload?.roomId) return;
+      io.to(`meet:${payload.roomId}`).emit('meet.hand_raise', {
+        peerId: socket.id,
+        raised: !!payload.raised,
+        name: payload.name || 'Guest',
+      });
+    });
+
     socket.on('meet.block_user', (payload: { roomId: string; targetId: string }) => {
       const room = meetRooms.get(payload?.roomId);
       if (!room || room.hostSocketId !== socket.id || !payload?.targetId) return;

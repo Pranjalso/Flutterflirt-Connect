@@ -202,6 +202,16 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       setPeers((prev) => prev.filter((p) => p.id !== data.peerId));
     });
 
+    socket.on('meet.hand_raise', (data: { peerId: string; raised: boolean; name: string }) => {
+      if (data.peerId === socket.id) return;
+      if (data.raised) {
+        playChime(587);
+        setNotice(`✋ ${data.name || 'Someone'} raised their hand`);
+        setTimeout(() => setNotice(null), 4000);
+      }
+      setRaisedHands((prev) => ({ ...prev, [data.peerId]: !!data.raised }));
+    });
+
     if (autoJoin || savedSession) {
       socket.on('connect', () => {
         if (savedSession?.isHost) {
@@ -442,6 +452,11 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     const next = !handRaised;
     setHandRaised(next);
     if (next) playChime(587);
+    socketRef.current?.emit('meet.hand_raise', {
+      roomId,
+      raised: next,
+      name: displayName || 'Guest',
+    });
     if (roomRef.current) {
       const data = new TextEncoder().encode(
         JSON.stringify({ type: 'hand', raised: next, name: displayName || 'Guest' })
