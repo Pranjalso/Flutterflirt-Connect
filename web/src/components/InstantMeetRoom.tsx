@@ -212,6 +212,16 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     room.on(RoomEvent.TrackUnsubscribed, syncLkPeers);
     room.on(RoomEvent.TrackPublished, syncLkPeers);
     room.on(RoomEvent.TrackUnpublished, syncLkPeers);
+    room.on(RoomEvent.LocalTrackPublished, () => {
+      const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
+      if (camPub?.track && localVideoRef.current) {
+        (camPub.track as LocalVideoTrack).attach(localVideoRef.current);
+      }
+      const scrPub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
+      if (scrPub?.track && screenVideoRef.current) {
+        (scrPub.track as LocalVideoTrack).attach(screenVideoRef.current);
+      }
+    });
 
     (async () => {
       try {
