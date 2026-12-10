@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { AccessToken } from 'livekit-server-sdk';
 import { z } from 'zod';
 import { one, query } from '../lib/db';
 import { ah, notFound } from '../lib/errors';
@@ -222,6 +223,30 @@ r.post('/channels/:id/huddle/end', ah(async (req, res) => {
   ]);
   emitToChannel(ch.id, 'huddle.ended', { channel_id: ch.id });
   res.status(204).end();
+}));
+
+r.post('/channels/:id/huddle/token', ah(async (req, res) => {
+  const ch = await requireChannelAccess(uid(req), req.params.id);
+  const apiKey = process.env.LIVEKIT_API_KEY;
+  const apiSecret = process.env.LIVEKIT_API_SECRET;
+  const url = process.env.LIVEKIT_URL;
+  if (!apiKey || !apiSecret || !url) {
+    return res.status(503).json({ error: 'LiveKit is not configured on server' });
+  }
+  const user = await one<{ full_name: string }>(`SELECT full_name FROM users WHERE id = $1`, [uid(req)]);
+  const at = new AccessToken(apiKey, apiSecret, {
+    identity: uid(req),
+    name: user?.full_name || 'Member',
+    ttl: '6h',
+  });
+  at.addGrant({
+    roomJoin: true,
+    room: `huddle-${ch.id}`,
+    canPublish: true,
+    canSubscribe: true,
+  });
+  const token = await at.toJwt();
+  res.json({ token, url });
 }));
 
 export default r;
