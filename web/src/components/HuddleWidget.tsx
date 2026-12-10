@@ -26,6 +26,8 @@ import {
   X,
   UserX,
   Users,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 import { apiRequest } from '../api';
 import { Channel, User } from '../types';
@@ -67,6 +69,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   const [raisedHands, setRaisedHands] = useState<Record<string, boolean>>({});
   const [chatOpen, setChatOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [unreadChat, setUnreadChat] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<
@@ -319,7 +322,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   };
 
   const presenterPeer = remotePeers.find((p) => p.isScreenShare);
-  const hasPresenter = screenOn || !!presenterPeer;
+  const hasPresenter = screenOn || !!presenterPeer || !!pinnedId;
 
   if (expanded) {
     return (
@@ -418,7 +421,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
             {/* Local User Tile */}
             <div
               className={`w-full rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
-                screenOn
+                screenOn || pinnedId === 'local'
                   ? 'h-full min-h-[220px] lg:col-span-3 lg:order-first bg-black'
                   : hasPresenter
                   ? 'aspect-video self-center max-h-48'
@@ -444,6 +447,13 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                 {!camOn && !screenOn && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
                 <span>{currentUser?.full_name} (You)</span>
               </div>
+              <button
+                onClick={() => setPinnedId((p) => (p === 'local' ? null : 'local'))}
+                title={pinnedId === 'local' ? 'Unpin' : 'Pin to screen'}
+                className="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-indigo-500 text-white cursor-pointer transition-colors"
+              >
+                {pinnedId === 'local' ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+              </button>
               {handRaised && (
                 <div className="absolute top-3 left-3 px-2.5 py-1 bg-amber-500 text-slate-950 rounded-full text-xs font-semibold flex items-center gap-1 shadow-lg">
                   <Hand className="w-3.5 h-3.5" /> Hand raised
@@ -456,7 +466,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
               <div
                 key={peer.userId}
                 className={`w-full rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
-                  peer.isScreenShare
+                  peer.isScreenShare || pinnedId === peer.userId
                     ? 'h-full min-h-[220px] lg:col-span-3 lg:order-first bg-black'
                     : hasPresenter
                     ? 'aspect-video self-center max-h-48'
@@ -502,6 +512,13 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                     <Hand className="w-3.5 h-3.5" /> Hand raised
                   </div>
                 )}
+                <button
+                  onClick={() => setPinnedId((p) => (p === peer.userId ? null : peer.userId))}
+                  title={pinnedId === peer.userId ? 'Unpin' : 'Pin to screen'}
+                  className="absolute top-3 right-12 p-2 rounded-full bg-black/60 hover:bg-indigo-500 text-white cursor-pointer transition-colors"
+                >
+                  {pinnedId === peer.userId ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+                </button>
                 <button
                   onClick={() => {
                     if (roomRef.current) {

@@ -27,6 +27,8 @@ import {
   MessageSquare,
   Send,
   X,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 
 const API_BASE =
@@ -104,6 +106,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   >([]);
   const [chatOpen, setChatOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [unreadChat, setUnreadChat] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<
@@ -602,6 +605,10 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     ? { type: 'local' as const }
     : remoteList.find((p) => p.isScreenShare)
     ? { type: 'remote' as const, peer: remoteList.find((p) => p.isScreenShare)! }
+    : pinnedId === 'local'
+    ? { type: 'local' as const }
+    : pinnedId && remoteList.find((p) => p.identity === pinnedId)
+    ? { type: 'remote' as const, peer: remoteList.find((p) => p.identity === pinnedId)! }
     : null;
   const hasPresenter = !!activePresenter;
   const participantCount = Math.max(peers.length, 1 + lkPeers.length);
@@ -826,6 +833,13 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             {!camOn && !screenOn && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
             <span>{displayName} (You)</span>
           </span>
+          <button
+            onClick={() => setPinnedId((p) => (p === 'local' ? null : 'local'))}
+            title={pinnedId === 'local' ? 'Unpin' : 'Pin to screen'}
+            className="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-[#8ab4f8] hover:text-[#202124] text-white cursor-pointer transition-colors"
+          >
+            {pinnedId === 'local' ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+          </button>
           {handRaised && (
             <span className="absolute top-3 left-3 px-2.5 py-1 bg-amber-500 text-slate-950 rounded-full text-xs font-semibold flex items-center gap-1 shadow-lg">
               <Hand className="w-3.5 h-3.5" /> Hand raised
@@ -898,6 +912,13 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                 <UserX className="w-4 h-4" />
               </button>
             )}
+            <button
+              onClick={() => setPinnedId((p) => (p === peer.identity ? null : peer.identity))}
+              title={pinnedId === peer.identity ? 'Unpin' : 'Pin to screen'}
+              className={`absolute top-3 ${isHost || savedSession?.isHost ? 'right-12' : 'right-3'} p-2 rounded-full bg-black/60 hover:bg-[#8ab4f8] hover:text-[#202124] text-white cursor-pointer transition-colors`}
+            >
+              {pinnedId === peer.identity ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+            </button>
           </div>
         ))}
       </main>
