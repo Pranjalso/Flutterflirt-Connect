@@ -24,6 +24,9 @@ import {
   ArrowLeft,
   Hand,
   Smile,
+  MessageSquare,
+  Send,
+  X,
 } from 'lucide-react';
 
 const API_BASE =
@@ -98,6 +101,12 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const [showReactions, setShowReactions] = useState(false);
   const [floatingReactions, setFloatingReactions] = useState<
     Array<{ id: number; emoji: string; name: string }>
+  >([]);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [unreadChat, setUnreadChat] = useState(0);
+  const [chatInput, setChatInput] = useState('');
+  const [chatMessages, setChatMessages] = useState<
+    Array<{ id: string; sender: string; text: string; time: string }>
   >([]);
 
   const playChime = (freq = 523.25) => {
@@ -260,6 +269,18 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         } else if (msg.type === 'hand' && participant?.identity) {
           if (msg.raised) playChime(587);
           setRaisedHands((prev) => ({ ...prev, [participant.identity]: !!msg.raised }));
+        } else if (msg.type === 'chat' && msg.text) {
+          playChime(659.25);
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              id: `${Date.now()}-${Math.random()}`,
+              sender: msg.name || participant?.name || 'Guest',
+              text: msg.text,
+              time: msg.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            },
+          ]);
+          setUnreadChat((c) => c + 1);
         }
       } catch {
         // ignore malformed data
@@ -406,6 +427,24 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     if (roomRef.current) {
       const data = new TextEncoder().encode(
         JSON.stringify({ type: 'hand', raised: next, name: displayName || 'Guest' })
+      );
+      roomRef.current.localParticipant.publishData(data, { reliable: true }).catch(() => {});
+    }
+  };
+
+  const sendChatMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = chatInput.trim();
+    if (!text) return;
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setChatMessages((prev) => [
+      ...prev,
+      { id: `${Date.now()}-${Math.random()}`, sender: `${displayName || 'You'} (You)`, text, time },
+    ]);
+    setChatInput('');
+    if (roomRef.current) {
+      const data = new TextEncoder().encode(
+        JSON.stringify({ type: 'chat', text, name: displayName || 'Guest', time })
       );
       roomRef.current.localParticipant.publishData(data, { reliable: true }).catch(() => {});
     }
@@ -871,10 +910,90 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         </div>
 
         <div className="hidden md:flex items-center justify-end gap-2 text-xs text-slate-300 min-w-[140px]">
-          <Users className="w-4 h-4" />
-          <span>{participantCount} in call</span>
+          <button
+            onClick={() => {
+              setChatOpen((v) => !v);
+              setUnreadChat(0);
+            }}
+            className={`relative p-2.5 rounded-full cursor-pointer transition-colors ${
+              chatOpen ? 'bg-[#8ab4f8] text-[#202124]' : 'hover:bg-[#3c4043] text-slate-200'
+            }`}
+            title="In-call messages"
+          >
+            <MessageSquare className="w-5 h-5" />
+            {!chatOpen && unreadChat > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#ea4335] text-white text-[10px] font-bold flex items-center justify-center">
+                {unreadChat}
+              </span>
+            )}
+          </button>
         </div>
       </footer>
+
+      {/* Mobile Chat Toggle (floating top-right below header) */}
+      <button
+        onClick={() => {
+          setChatOpen((v) => !v);
+          setUnreadChat(0);
+        }}
+        className="md:hidden fixed bottom-24 right-4 z-[85] w-11 h-11 rounded-full bg-[#3c4043] border border-slate-600 text-white flex items-center justify-center shadow-xl cursor-pointer"
+        title="In-call messages"
+      >
+        <MessageSquare className="w-5 h-5" />
+        {!chatOpen && unreadChat > 0 && (
+          <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#ea4335] text-white text-[10px] font-bold flex items-center justify-center">
+            {unreadChat}
+          </span>
+        )}
+      </button>
+
+      {/* Google Meet In-Call Chat Drawer */}
+      {chatOpen && (
+        <aside className="fixed inset-y-0 right-0 z-[95] w-full sm:w-80 bg-[#292a2d] border-l border-slate-700/80 flex flex-col shadow-2xl">
+          <div className="h-14 px-4 border-b border-slate-700/80 flex items-center justify-between">
+            <span className="font-semibold text-sm">In-call messages</span>
+            <button
+              onClick={() => setChatOpen(false)}
+              className="p-1.5 rounded-full hover:bg-white/10 text-slate-300 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {chatMessages.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center mt-8">
+                Messages can only be seen by people in the call and are deleted when the call ends.
+              </p>
+            ) : (
+              chatMessages.map((m) => (
+                <div key={m.id} className="text-xs space-y-0.5">
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-semibold text-white">{m.sender}</span>
+                    <span className="text-[10px] text-slate-400">{m.time}</span>
+                  </div>
+                  <p className="text-slate-200 break-words">{m.text}</p>
+                </div>
+              ))
+            )}
+          </div>
+          <form onSubmit={sendChatMessage} className="p-3 border-t border-slate-700/80 flex items-center gap-2">
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder="Send a message to everyone"
+              className="flex-1 bg-[#3c4043] text-white text-xs px-3.5 py-2.5 rounded-full outline-none placeholder:text-slate-400"
+            />
+            <button
+              type="submit"
+              className="p-2.5 rounded-full bg-[#8ab4f8] text-[#202124] hover:opacity-90 cursor-pointer"
+              title="Send"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </aside>
+      )}
     </div>
   );
 };
