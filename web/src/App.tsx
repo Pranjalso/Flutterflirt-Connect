@@ -77,6 +77,8 @@ export const App: React.FC = () => {
     isHost: boolean;
     autoJoin?: boolean;
   } | null>(() => {
+    const pathMatch = window.location.pathname.match(/^\/meet\/([a-zA-Z0-9-]+)\/?$/);
+    if (pathMatch) return { roomId: pathMatch[1], isHost: false };
     const params = new URLSearchParams(window.location.search);
     const m = params.get('meet');
     if (m) return { roomId: m, isHost: false };
@@ -119,7 +121,9 @@ export const App: React.FC = () => {
   };
 
   const handleInstantMeet = () => {
-    const roomId = Math.random().toString(36).slice(2, 10);
+    const seg = (n: number) =>
+      Array.from({ length: n }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
+    const roomId = `${seg(3)}-${seg(4)}-${seg(3)}`;
     setInstantMeetRoom({ roomId, isHost: true });
   };
 

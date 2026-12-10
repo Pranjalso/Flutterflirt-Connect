@@ -136,15 +136,15 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const screenVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  const meetLink = `${window.location.origin}/?meet=${roomId}`;
+  const meetLink = `${window.location.origin}/meet/${roomId}`;
 
   // Prevent accidental mobile Back button from leaving the meeting
   useEffect(() => {
     if (stage !== 'in_call') return;
     sessionStorage.setItem('ff_meet_session', JSON.stringify({ roomId, name: displayName, isHost }));
-    window.history.pushState({ inMeet: true, roomId }, '', `/?meet=${roomId}`);
+    window.history.pushState({ inMeet: true, roomId }, '', `/meet/${roomId}`);
     const onPopState = () => {
-      window.history.pushState({ inMeet: true, roomId }, '', `/?meet=${roomId}`);
+      window.history.pushState({ inMeet: true, roomId }, '', `/meet/${roomId}`);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -160,7 +160,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     socketRef.current = socket;
 
     socket.on('meet.created', () => {
-      window.history.replaceState({}, '', `/?meet=${roomId}`);
+      window.history.replaceState({}, '', `/meet/${roomId}`);
       setStage('in_call');
       setPeers([{ id: socket.id || 'self', name: displayName || 'Host' }]);
     });
