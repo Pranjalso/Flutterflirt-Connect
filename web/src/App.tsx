@@ -512,40 +512,6 @@ export const App: React.FC = () => {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-[#0B0F19] text-white">
         <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-        {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
     );
   }
@@ -556,40 +522,6 @@ export const App: React.FC = () => {
         <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center border border-slate-200 space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
             <UserPlus className="w-6 h-6" />
-            {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
           <h2 className="text-xl font-bold text-slate-900">Workspace Invitation</h2>
           <p className="text-sm text-slate-600">
@@ -600,40 +532,6 @@ export const App: React.FC = () => {
           {inviteError && (
             <div className="p-3 bg-rose-50 border border-rose-200 text-rose-600 text-xs rounded-xl">
               {inviteError}
-              {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
           )}
           {token ? (
@@ -667,40 +565,6 @@ export const App: React.FC = () => {
               >
                 Cancel
               </button>
-              {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
           ) : (
             <div className="flex gap-3 pt-2">
@@ -722,76 +586,8 @@ export const App: React.FC = () => {
               >
                 Create Account
               </button>
-              {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
           )}
-          {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
         {showAuthModal && (
           <AuthModal
@@ -805,40 +601,6 @@ export const App: React.FC = () => {
             }}
           />
         )}
-        {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
     );
   }
@@ -950,40 +712,6 @@ export const App: React.FC = () => {
           >
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
-          {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
 
         <button
@@ -1017,40 +745,6 @@ export const App: React.FC = () => {
               </button>
             </>
           )}
-          {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
       </header>
 
@@ -1116,40 +810,6 @@ export const App: React.FC = () => {
       />
 
       {/* 3. Main Center View (Huddles / Directories / Channel Chat) */}
-        {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
 
       {activeNav === 'huddles' ? (
@@ -1233,40 +893,6 @@ export const App: React.FC = () => {
                     {selectedChannel.topic}
                   </p>
                 )}
-                {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
               <div className="flex items-center gap-1">
                 <button
@@ -1306,40 +932,6 @@ export const App: React.FC = () => {
                 >
                   <Pin className="w-4 h-4" />
                 </button>
-                {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
             </header>
 
@@ -1355,40 +947,6 @@ export const App: React.FC = () => {
                 >
                   Leave Huddle
                 </button>
-                {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
             )}
 
@@ -1398,77 +956,9 @@ export const App: React.FC = () => {
                 <div className="p-16 text-center text-slate-400">
                   <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 mb-3 text-2xl font-bold shadow-sm">
                     💬
-                    {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
                   <h4 className="font-bold text-slate-800 text-base">This is the start of #{selectedChannel.name}</h4>
                   <p className="text-xs text-slate-400 mt-1">Send a message or mention a teammate to collaborate!</p>
-                  {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
               ) : (
                 messages.map((m) => (
@@ -1500,40 +990,6 @@ export const App: React.FC = () => {
                 ))
               )}
               <div ref={messagesEndRef} />
-              {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
 
             {/* Typing Indicator */}
@@ -1541,40 +997,6 @@ export const App: React.FC = () => {
               <div className="px-6 py-1 text-xs text-slate-400 italic">
                 {typingUsers.map((uid) => usersMap[uid] || 'Someone').join(', ')}{' '}
                 {typingUsers.length === 1 ? 'is' : 'are'} typing...
-                {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
             )}
 
@@ -1592,40 +1014,6 @@ export const App: React.FC = () => {
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
             <div className="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-3xl font-bold mb-4 shadow-sm">
               🚀
-              {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
             <h3 className="text-xl font-bold text-slate-900">Welcome, {user?.full_name}!</h3>
             <p className="text-sm text-slate-500 max-w-md mt-2">
@@ -1638,113 +1026,11 @@ export const App: React.FC = () => {
               >
                 + Create Your First Workspace
               </button>
-              {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
-            {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
         ) : (
           <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
             Select a channel to start conversation
-            {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
         )}
       </main>
@@ -1923,40 +1209,6 @@ export const App: React.FC = () => {
           }}
         />
       )}
-        {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
 
       {/* Mobile Bottom Navigation Bar */}
@@ -2007,40 +1259,6 @@ export const App: React.FC = () => {
               <div className="flex items-center gap-2.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
                 <h3 className="text-lg font-bold">Your meeting is ready</h3>
-                {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
               <button
                 onClick={() => setInstantMeetModal(null)}
@@ -2048,40 +1266,6 @@ export const App: React.FC = () => {
               >
                 ✕
               </button>
-              {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
             <p className="text-sm text-slate-300 mb-4">
               Share this link with others you want in the{' '}
@@ -2105,40 +1289,6 @@ export const App: React.FC = () => {
               >
                 {instantMeetCopied ? 'Copied!' : 'Copy Link'}
               </button>
-              {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
             <div className="flex justify-end gap-2">
               <button
@@ -2147,112 +1297,11 @@ export const App: React.FC = () => {
               >
                 Open Meeting
               </button>
-              {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
-            {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
-          {incomingHuddleInvite && (
-        <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-sm font-bold">Huddle Started</span>
-          </div>
-          <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
-            <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIncomingHuddleInvite(null)}
-              className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Dismiss
-            </button>
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
-                setIncomingHuddleInvite(null);
-              }}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
-            >
-              Join Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
       )}
+
       {incomingHuddleInvite && (
         <div className="fixed top-14 right-4 z-[90] max-w-xs w-full bg-[#1E293B] border border-emerald-500/60 text-white rounded-2xl p-4 shadow-2xl">
           <div className="flex items-center gap-2 mb-1">
@@ -2260,8 +1309,8 @@ export const App: React.FC = () => {
             <span className="text-sm font-bold">Huddle Started</span>
           </div>
           <p className="text-xs text-slate-300 mb-3">
-            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{' '}
-            started a huddle in{' '}
+            <span className="font-semibold text-white">{incomingHuddleInvite.started_by_name}</span>{" "}
+            started a huddle in{" "}
             <span className="font-semibold text-white">#{incomingHuddleInvite.channel_name}</span>
           </p>
           <div className="flex items-center justify-end gap-2">
@@ -2274,10 +1323,7 @@ export const App: React.FC = () => {
             <button
               onClick={() => {
                 const url = `${window.location.origin}/?huddle=${incomingHuddleInvite.channel_id}`;
-                const win = window.open(url, '_blank');
-                if (!win) {
-                  joinHuddleByChannelId(incomingHuddleInvite.channel_id, workspaces);
-                }
+                window.open(url, "_blank");
                 setIncomingHuddleInvite(null);
               }}
               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg cursor-pointer"
