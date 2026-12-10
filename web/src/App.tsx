@@ -1082,7 +1082,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {showCreateChannel && currentWorkspace && (
+      {showCreateChannel && currentWorkspace && currentWorkspace.role !== 'guest' && (
         <CreateChannelModal
           workspaceId={currentWorkspace.id}
           onClose={() => setShowCreateChannel(false)}
@@ -1153,7 +1153,9 @@ export const App: React.FC = () => {
         />
       )}
 
-      {showWorkspaceAdmin && currentWorkspace && (
+      {showWorkspaceAdmin &&
+        currentWorkspace &&
+        (currentWorkspace.role === 'owner' || currentWorkspace.role === 'admin') && (
         <WorkspaceAdminModal
           workspaceId={currentWorkspace.id}
           channels={channels}
@@ -1220,7 +1222,9 @@ export const App: React.FC = () => {
         })}
       </nav>
 
-      {showAdminConsole && currentWorkspace && (
+      {showAdminConsole &&
+        currentWorkspace &&
+        (currentWorkspace.role === 'owner' || currentWorkspace.role === 'admin') && (
         <AdminConsoleModal
           workspace={currentWorkspace}
           currentUser={user}

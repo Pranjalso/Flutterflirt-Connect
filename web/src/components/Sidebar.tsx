@@ -238,13 +238,19 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <button
-            onClick={onOpenWorkspaceAdmin}
-            title="Invite People & Workspace Settings"
-            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-          >
-            <UserPlus className="w-4 h-4" />
-          </button>
+          {(() => {
+            const isAdminOrOwner =
+              currentWorkspace?.role === 'owner' || currentWorkspace?.role === 'admin';
+            return isAdminOrOwner ? (
+              <button
+                onClick={onOpenWorkspaceAdmin}
+                title="Invite People & Workspace Settings"
+                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <UserPlus className="w-4 h-4" />
+              </button>
+            ) : null;
+          })()}
           <button
             onClick={onOpenDirectMessageModal}
             title="New Message"
@@ -448,16 +454,18 @@ export const ChannelsSidebar: React.FC<ChannelsSidebarProps> = ({
           </div>
         </div>
 
-        {/* Apps & Invite Link */}
-        <div className="pt-1 border-t border-white/10 space-y-0.5">
-          <button
-            onClick={onOpenWorkspaceAdmin}
-            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-          >
-            <Settings className="w-3.5 h-3.5 text-slate-400" />
-            <span>Apps & Invites</span>
-          </button>
-        </div>
+        {/* Apps & Invite Link (Owner/Admin only) */}
+        {(currentWorkspace?.role === 'owner' || currentWorkspace?.role === 'admin') && (
+          <div className="pt-1 border-t border-white/10 space-y-0.5">
+            <button
+              onClick={onOpenWorkspaceAdmin}
+              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <Settings className="w-3.5 h-3.5 text-slate-400" />
+              <span>Apps & Invites</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Profile & Logout Footer */}
