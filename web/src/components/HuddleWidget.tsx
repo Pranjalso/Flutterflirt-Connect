@@ -412,7 +412,17 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
           </div>
 
           {/* Video / Screen Stage (Google Meet Grid) */}
-          <div className={`relative overflow-y-auto bg-[#0F172A] p-6 grid gap-4 items-center justify-items-center ${isFullscreen ? 'flex-1 min-h-0' : 'min-h-[20rem] max-h-[28rem]'} ${remotePeers.length > 0 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+          <div
+            className={`relative overflow-y-auto bg-[#0F172A] p-4 grid gap-4 items-stretch justify-items-stretch ${
+              isFullscreen ? 'flex-1 min-h-0' : 'min-h-[24rem] max-h-[75vh]'
+            } ${
+              presenterId
+                ? 'grid-cols-1 lg:grid-cols-4'
+                : remotePeers.length > 0
+                ? 'grid-cols-1 sm:grid-cols-2'
+                : 'grid-cols-1'
+            }`}
+          >
             {/* Floating Reactions */}
             <div className="absolute top-4 right-6 flex gap-2 pointer-events-none z-10">
               {floatingReactions.map((r) => (
@@ -423,7 +433,11 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
             </div>
 
             {/* Local User Tile */}
-            <div className="w-full h-64 rounded-2xl bg-slate-900/80 border border-slate-700/70 flex flex-col items-center justify-center p-4 overflow-hidden relative">
+            <div
+              className={`w-full h-full min-h-[220px] rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
+                presenterId === currentUser?.id ? 'lg:col-span-3 bg-black' : ''
+              }`}
+            >
               {screenOn ? (
                 <video ref={screenVideoRef} autoPlay playsInline muted className="h-full w-full object-contain rounded-xl" />
               ) : camOn ? (
@@ -454,7 +468,9 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
               return (
                 <div
                   key={peer.userId}
-                  className="w-full h-64 rounded-2xl bg-slate-900/80 border border-slate-700/70 flex flex-col items-center justify-center p-4 overflow-hidden relative"
+                  className={`w-full h-full min-h-[220px] rounded-2xl bg-slate-900/90 border border-slate-700/70 flex flex-col items-center justify-center overflow-hidden relative ${
+                    presenterId === peer.userId ? 'lg:col-span-3 bg-black' : ''
+                  }`}
                 >
                   {peer.stream && (
                     <audio
