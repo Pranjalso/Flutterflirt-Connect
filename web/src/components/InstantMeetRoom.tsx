@@ -793,6 +793,11 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             {!camOn && !screenOn && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
             <span>{displayName} (You)</span>
           </span>
+          {handRaised && (
+            <span className="absolute top-3 left-3 px-2.5 py-1 bg-amber-500 text-slate-950 rounded-full text-xs font-semibold flex items-center gap-1 shadow-lg">
+              <Hand className="w-3.5 h-3.5" /> Hand raised
+            </span>
+          )}
         </div>
 
         {/* Remote Tiles (LiveKit SFU, with Socket.IO peers fallback) */}
@@ -846,6 +851,11 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
               {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
               <span>{peer.name}</span>
             </span>
+            {raisedHands[peer.identity] && (
+              <span className="absolute top-3 left-3 px-2.5 py-1 bg-amber-500 text-slate-950 rounded-full text-xs font-semibold flex items-center gap-1 shadow-lg">
+                <Hand className="w-3.5 h-3.5" /> Hand raised
+              </span>
+            )}
             {(isHost || savedSession?.isHost) && (
               <button
                 onClick={() => handleBlockUser(peer.identity)}

@@ -433,6 +433,11 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                 {!camOn && !screenOn && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
                 <span>{currentUser?.full_name} (You)</span>
               </div>
+              {handRaised && (
+                <div className="absolute top-3 left-3 px-2.5 py-1 bg-amber-500 text-slate-950 rounded-full text-xs font-semibold flex items-center gap-1 shadow-lg">
+                  <Hand className="w-3.5 h-3.5" /> Hand raised
+                </div>
+              )}
             </div>
 
             {/* Remote Participants */}
@@ -481,6 +486,11 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                   {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
                   <span>{peer.name}</span>
                 </div>
+                {raisedHands[peer.userId] && (
+                  <div className="absolute top-3 left-3 px-2.5 py-1 bg-amber-500 text-slate-950 rounded-full text-xs font-semibold flex items-center gap-1 shadow-lg">
+                    <Hand className="w-3.5 h-3.5" /> Hand raised
+                  </div>
+                )}
                 <button
                   onClick={() => {
                     if (roomRef.current) {
