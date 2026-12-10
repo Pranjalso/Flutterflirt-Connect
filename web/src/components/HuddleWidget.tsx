@@ -128,6 +128,16 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
     room.on(RoomEvent.TrackUnsubscribed, syncParticipants);
     room.on(RoomEvent.TrackPublished, syncParticipants);
     room.on(RoomEvent.TrackUnpublished, syncParticipants);
+    room.on(RoomEvent.LocalTrackPublished, () => {
+      const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
+      if (camPub?.track && localVideoRef.current) {
+        (camPub.track as LocalVideoTrack).attach(localVideoRef.current);
+      }
+      const scrPub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
+      if (scrPub?.track && screenVideoRef.current) {
+        (scrPub.track as LocalVideoTrack).attach(screenVideoRef.current);
+      }
+    });
 
     (async () => {
       try {
