@@ -30,6 +30,10 @@ export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
+    const huddleParam = params.get('huddle');
+    if (huddleParam) {
+      sessionStorage.setItem('ff_pending_huddle', huddleParam);
+    }
     const access = params.get('access_token');
     const refresh = params.get('refresh_token');
     if (access) {
@@ -37,6 +41,9 @@ export const App: React.FC = () => {
       if (refresh) localStorage.setItem('ff_refresh_token', refresh);
       window.history.replaceState({}, '', window.location.pathname);
       return access;
+    }
+    if (huddleParam) {
+      window.history.replaceState({}, '', window.location.pathname);
     }
     return localStorage.getItem('ff_access_token');
   });
@@ -73,8 +80,6 @@ export const App: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     const m = params.get('meet');
     if (m) return { roomId: m, isHost: false };
-    const h = params.get('huddle');
-    if (h) return { roomId: `huddle-${h}`, isHost: false, autoJoin: true };
     return null;
   });
   const [inWorkspace, setInWorkspace] = useState<boolean>(
