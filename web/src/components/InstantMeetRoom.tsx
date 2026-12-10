@@ -22,6 +22,8 @@ import {
   UserCheck,
   UserX,
   ArrowLeft,
+  Hand,
+  Smile,
 } from 'lucide-react';
 
 const API_BASE =
@@ -91,6 +93,31 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const [peers, setPeers] = useState<PeerInfo[]>([]);
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
   const [lkPeers, setLkPeers] = useState<LkRemotePeer[]>([]);
+  const [handRaised, setHandRaised] = useState(false);
+  const [raisedHands, setRaisedHands] = useState<Record<string, boolean>>({});
+  const [showReactions, setShowReactions] = useState(false);
+  const [floatingReactions, setFloatingReactions] = useState<
+    Array<{ id: number; emoji: string; name: string }>
+  >([]);
+
+  const playChime = (freq = 660) => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.25, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.26);
+    } catch {
+      // ignore audio context restrictions
+    }
+  };
 
   const socketRef = useRef<Socket | null>(null);
   const roomRef = useRef<Room | null>(null);
@@ -214,6 +241,27 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     room.on(RoomEvent.TrackUnsubscribed, syncLkPeers);
     room.on(RoomEvent.TrackPublished, syncLkPeers);
     room.on(RoomEvent.TrackUnpublished, syncLkPeers);
+    room.on(RoomEvent.DataReceived, (payload, participant) => {
+      try {
+        const msg = JSON.parse(new TextDecoder().decode(payload));
+        if (msg.type === 'reaction' && msg.emoji) {
+          playChime(780);
+          const id = Date.now() + Math.random();
+          setFloatingReactions((prev) => [
+            ...prev,
+            { id, emoji: msg.emoji, name: msg.name || participant?.name || 'Guest' },
+          ]);
+          setTimeout(() => {
+            setFloatingReactions((prev) => prev.filter((r) => r.id !== id));
+          }, 2600);
+        } else if (msg.type === 'hand' && participant?.identity) {
+          if (msg.raised) playChime(587);
+          setRaisedHands((prev) => ({ ...prev, [participant.identity]: !!msg.raised }));
+        }
+      } catch {
+        // ignore malformed data
+      }
+    });
     room.on(RoomEvent.LocalTrackPublished, () => {
       const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
       if (camPub?.track && localVideoRef.current) {
@@ -330,6 +378,34 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     navigator.clipboard?.writeText(meetLink);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const sendReaction = (emoji: string) => {
+    playChime(780);
+    const id = Date.now() + Math.random();
+    setFloatingReactions((prev) => [...prev, { id, emoji, name: displayName || 'You' }]);
+    setTimeout(() => {
+      setFloatingReactions((prev) => prev.filter((r) => r.id !== id));
+    }, 2600);
+    setShowReactions(false);
+    if (roomRef.current) {
+      const data = new TextEncoder().encode(
+        JSON.stringify({ type: 'reaction', emoji, name: displayName || 'Guest' })
+      );
+      roomRef.current.localParticipant.publishData(data, { reliable: true }).catch(() => {});
+    }
+  };
+
+  const toggleHandRaise = () => {
+    const next = !handRaised;
+    setHandRaised(next);
+    if (next) playChime(587);
+    if (roomRef.current) {
+      const data = new TextEncoder().encode(
+        JSON.stringify({ type: 'hand', raised: next, name: displayName || 'Guest' })
+      );
+      roomRef.current.localParticipant.publishData(data, { reliable: true }).catch(() => {});
+    }
   };
 
   if (stage === 'prejoin') {
@@ -481,6 +557,21 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       {notice && (
         <div className="mx-4 mt-2 px-3 py-2 bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs rounded-xl text-center">
           {notice}
+        </div>
+      )}
+
+      {/* Floating Reactions */}
+      {floatingReactions.length > 0 && (
+        <div className="fixed bottom-24 left-6 z-[95] flex flex-col gap-1.5 pointer-events-none">
+          {floatingReactions.map((r) => (
+            <div
+              key={r.id}
+              className="px-3 py-1.5 bg-slate-900/90 border border-slate-700 rounded-full text-sm flex items-center gap-2 shadow-xl animate-bounce"
+            >
+              <span className="text-xl">{r.emoji}</span>
+              <span className="text-xs text-slate-200 font-medium">{r.name}</span>
+            </div>
+          ))}
         </div>
       )}
 
@@ -699,7 +790,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       )}
 
       {/* Bottom Controls */}
-      <footer className="h-20 border-t border-slate-800 px-4 flex items-center justify-center gap-3 flex-shrink-0">
+      <footer className="h-20 border-t border-slate-800 px-4 flex items-center justify-center gap-3 flex-shrink-0 relative">
         <button
           onClick={toggleMic}
           className={`p-3.5 rounded-full cursor-pointer transition-colors ${
@@ -727,6 +818,37 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         >
           <MonitorUp className="w-5 h-5" />
         </button>
+        <button
+          onClick={toggleHandRaise}
+          className={`p-3.5 rounded-full cursor-pointer transition-colors ${
+            handRaised ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 hover:bg-slate-700'
+          }`}
+          title={handRaised ? 'Lower Hand' : 'Raise Hand'}
+        >
+          <Hand className="w-5 h-5" />
+        </button>
+        <div className="relative">
+          <button
+            onClick={() => setShowReactions((v) => !v)}
+            className="p-3.5 rounded-full bg-slate-800 hover:bg-slate-700 cursor-pointer transition-colors"
+            title="Send Reaction"
+          >
+            <Smile className="w-5 h-5" />
+          </button>
+          {showReactions && (
+            <div className="absolute bottom-16 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-700 rounded-2xl p-2 flex gap-1 shadow-2xl z-50">
+              {['👍', '🎉', '❤️', '😂', '👏', '🔥'].map((e) => (
+                <button
+                  key={e}
+                  onClick={() => sendReaction(e)}
+                  className="p-1.5 hover:bg-slate-700 rounded-xl text-xl cursor-pointer"
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button
           onClick={() => {
             sessionStorage.removeItem('ff_meet_session');

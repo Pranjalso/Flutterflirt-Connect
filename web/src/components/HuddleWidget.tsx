@@ -20,6 +20,7 @@ import {
   Minimize2,
   Smile,
   Headphones,
+  Hand,
 } from 'lucide-react';
 import { apiRequest } from '../api';
 import { Channel, User } from '../types';
@@ -57,7 +58,28 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   const [seconds, setSeconds] = useState(0);
   const [floatingReactions, setFloatingReactions] = useState<Array<{ id: number; emoji: string }>>([]);
   const [showReactions, setShowReactions] = useState(false);
+  const [handRaised, setHandRaised] = useState(false);
+  const [raisedHands, setRaisedHands] = useState<Record<string, boolean>>({});
   const [remotePeers, setRemotePeers] = useState<RemotePeerState[]>([]);
+
+  const playChime = (freq = 660) => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.25, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.26);
+    } catch {
+      // ignore audio context restrictions
+    }
+  };
 
   const roomRef = useRef<Room | null>(null);
   const localVideoRef = useRef<HTMLVideoElement>(null);
@@ -128,6 +150,24 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
     room.on(RoomEvent.TrackUnsubscribed, syncParticipants);
     room.on(RoomEvent.TrackPublished, syncParticipants);
     room.on(RoomEvent.TrackUnpublished, syncParticipants);
+    room.on(RoomEvent.DataReceived, (payload, participant) => {
+      try {
+        const msg = JSON.parse(new TextDecoder().decode(payload));
+        if (msg.type === 'reaction' && msg.emoji) {
+          playChime(780);
+          const id = Date.now() + Math.random();
+          setFloatingReactions((prev) => [...prev, { id, emoji: msg.emoji }]);
+          setTimeout(() => {
+            setFloatingReactions((prev) => prev.filter((r) => r.id !== id));
+          }, 2500);
+        } else if (msg.type === 'hand' && participant?.identity) {
+          if (msg.raised) playChime(587);
+          setRaisedHands((prev) => ({ ...prev, [participant.identity]: !!msg.raised }));
+        }
+      } catch {
+        // ignore
+      }
+    });
     room.on(RoomEvent.LocalTrackPublished, () => {
       const camPub = room.localParticipant.getTrackPublication(Track.Source.Camera);
       if (camPub?.track && localVideoRef.current) {
@@ -212,8 +252,28 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   };
 
   const sendReaction = (emoji: string) => {
+    playChime(780);
+    const id = Date.now() + Math.random();
+    setFloatingReactions((prev) => [...prev, { id, emoji }]);
+    setTimeout(() => {
+      setFloatingReactions((prev) => prev.filter((r) => r.id !== id));
+    }, 2500);
     socket?.emit('huddle.reaction', { channel_id: channel.id, emoji });
+    if (roomRef.current) {
+      const data = new TextEncoder().encode(JSON.stringify({ type: 'reaction', emoji }));
+      roomRef.current.localParticipant.publishData(data, { reliable: true }).catch(() => {});
+    }
     setShowReactions(false);
+  };
+
+  const toggleHandRaise = () => {
+    const next = !handRaised;
+    setHandRaised(next);
+    if (next) playChime(587);
+    if (roomRef.current) {
+      const data = new TextEncoder().encode(JSON.stringify({ type: 'hand', raised: next }));
+      roomRef.current.localParticipant.publishData(data, { reliable: true }).catch(() => {});
+    }
   };
 
   const formatTime = (s: number) => {
@@ -419,6 +479,15 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
               title="Share Screen"
             >
               <MonitorUp className="w-5 h-5" />
+            </button>
+            <button
+              onClick={toggleHandRaise}
+              className={`p-3 rounded-xl transition-colors cursor-pointer ${
+                handRaised ? 'bg-amber-500 text-slate-950' : 'bg-slate-700 hover:bg-slate-600 text-slate-200'
+              }`}
+              title={handRaised ? 'Lower Hand' : 'Raise Hand'}
+            >
+              <Hand className="w-5 h-5" />
             </button>
             <div className="relative">
               <button
