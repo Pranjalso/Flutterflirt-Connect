@@ -152,6 +152,11 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
       let pc = peersRef.current.get(from);
       if (!pc) pc = createPeer(from, false);
       if (signal.type === 'offer') {
+        if (pc.signalingState !== 'stable') {
+          const isPolite = (currentUser?.id || '') > from;
+          if (!isPolite) return;
+          await pc.setLocalDescription({ type: 'rollback' }).catch(() => {});
+        }
         await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
         const queued = pendingIceRef.current.get(from) || [];
         pendingIceRef.current.delete(from);
