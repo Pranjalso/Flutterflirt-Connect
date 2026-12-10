@@ -24,6 +24,7 @@ import {
   MessageSquare,
   Send,
   X,
+  UserX,
 } from 'lucide-react';
 import { apiRequest } from '../api';
 import { Channel, User } from '../types';
@@ -175,18 +176,9 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
         } else if (msg.type === 'hand' && participant?.identity) {
           if (msg.raised) playChime(587);
           setRaisedHands((prev) => ({ ...prev, [participant.identity]: !!msg.raised }));
-        } else if (msg.type === 'chat' && msg.text) {
-          playChime(659.25);
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              id: `${Date.now()}-${Math.random()}`,
-              sender: msg.name || participant?.name || 'Member',
-              text: msg.text,
-              time: msg.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            },
-          ]);
-          setUnreadChat((c) => c + 1);
+        } else if (msg.type === 'kick' && msg.targetId === currentUser?.id) {
+          roomRef.current?.disconnect();
+          onLeave();
         }
       } catch {
         // ignore
@@ -489,6 +481,20 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                   {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
                   <span>{peer.name}</span>
                 </div>
+                <button
+                  onClick={() => {
+                    if (roomRef.current) {
+                      const data = new TextEncoder().encode(
+                        JSON.stringify({ type: 'kick', targetId: peer.userId })
+                      );
+                      roomRef.current.localParticipant.publishData(data, { reliable: true }).catch(() => {});
+                    }
+                  }}
+                  title="Remove from huddle"
+                  className="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-rose-600 text-white cursor-pointer transition-colors"
+                >
+                  <UserX className="w-4 h-4" />
+                </button>
               </div>
             ))}
           </div>
