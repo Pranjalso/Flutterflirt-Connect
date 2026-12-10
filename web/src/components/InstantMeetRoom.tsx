@@ -52,6 +52,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
   const [presenterId, setPresenterId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -278,16 +279,47 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     }
   };
 
+  const stopScreenShare = async () => {
+    screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+    screenStreamRef.current = null;
+    setScreenOn(false);
+    setPresenterId((prev) => (prev === socketRef.current?.id ? null : prev));
+    socketRef.current?.emit('meet.screen_share', { roomId, sharing: false });
+
+    let camTrack = localStreamRef.current?.getVideoTracks().find((t) => t.readyState === 'live') || null;
+    if (camOn && !camTrack) {
+      try {
+        const vidStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        camTrack = vidStream.getVideoTracks()[0] || null;
+        if (camTrack) {
+          if (!localStreamRef.current) localStreamRef.current = new MediaStream();
+          localStreamRef.current.addTrack(camTrack);
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    for (const pc of Object.values(pcsRef.current)) {
+      const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video');
+      if (videoSender) {
+        await videoSender.replaceTrack(camTrack).catch(() => {});
+      }
+    }
+    if (localVideoRef.current) {
+      localVideoRef.current.srcObject = localStreamRef.current;
+      localVideoRef.current.play().catch(() => {});
+    }
+  };
+
   const toggleScreenShare = async () => {
     if (screenOn) {
-      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
-      screenStreamRef.current = null;
-      setScreenOn(false);
-      setPresenterId((prev) => (prev === socketRef.current?.id ? null : prev));
-      socketRef.current?.emit('meet.screen_share', { roomId, sharing: false });
-      if (localVideoRef.current) {
-        localVideoRef.current.srcObject = localStreamRef.current;
-      }
+      await stopScreenShare();
+      return;
+    }
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      setNotice('Screen sharing is not supported on this mobile browser.');
+      setTimeout(() => setNotice(null), 3500);
       return;
     }
     try {
@@ -312,23 +344,9 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           }
         }
       }
-      const restoreCameraOrClear = async () => {
-        screenStreamRef.current = null;
-        setScreenOn(false);
-        setPresenterId((prev) => (prev === socketRef.current?.id ? null : prev));
-        socketRef.current?.emit('meet.screen_share', { roomId, sharing: false });
-        const camTrack = localStreamRef.current?.getVideoTracks()[0] || null;
-        for (const pc of Object.values(pcsRef.current)) {
-          const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video');
-          if (videoSender) {
-            await videoSender.replaceTrack(camTrack);
-          }
-        }
-        if (localVideoRef.current) {
-          localVideoRef.current.srcObject = localStreamRef.current;
-        }
+      track.onended = () => {
+        stopScreenShare();
       };
-      track.onended = restoreCameraOrClear;
     } catch {
       setScreenOn(false);
     }
@@ -465,6 +483,12 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           <span>{copied ? 'Link Copied!' : 'Copy Meeting Link'}</span>
         </button>
       </header>
+
+      {notice && (
+        <div className="mx-4 mt-2 px-3 py-2 bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs rounded-xl text-center">
+          {notice}
+        </div>
+      )}
 
       {/* Host Admit / Decline Waiting Room Requests */}
       {isHost && joinRequests.length > 0 && (
