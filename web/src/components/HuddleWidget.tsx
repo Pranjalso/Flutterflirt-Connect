@@ -335,11 +335,10 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                   </div>
                 </div>
               )}
-              {(camOn || screenOn) && (
-                <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 text-xs font-medium text-white">
-                  {currentUser?.full_name} (You)
-                </div>
-              )}
+              <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 text-xs font-medium text-white flex items-center gap-1.5">
+                {!camOn && !screenOn && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
+                <span>{currentUser?.full_name} (You)</span>
+              </div>
             </div>
 
             {/* Remote Participants */}
@@ -384,11 +383,10 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
                     <div className="text-xs text-emerald-400">Connected</div>
                   </div>
                 )}
-                {peer.videoTrack && (
-                  <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 text-xs font-medium text-white">
-                    {peer.name}
-                  </div>
-                )}
+                <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 text-xs font-medium text-white flex items-center gap-1.5">
+                  {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
+                  <span>{peer.name}</span>
+                </div>
               </div>
             ))}
           </div>

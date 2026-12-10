@@ -527,8 +527,9 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
               {(displayName || 'Y')[0].toUpperCase()}
             </div>
           )}
-          <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium">
-            {displayName} (You)
+          <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium flex items-center gap-1.5">
+            {!camOn && !screenOn && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
+            <span>{displayName} (You)</span>
           </span>
         </div>
 
@@ -579,8 +580,9 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                 {(peer.name || 'G')[0].toUpperCase()}
               </div>
             )}
-            <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium">
-              {peer.name}
+            <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium flex items-center gap-1.5">
+              {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
+              <span>{peer.name}</span>
             </span>
           </div>
         ))}
