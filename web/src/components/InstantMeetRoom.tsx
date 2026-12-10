@@ -163,7 +163,11 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const getOrCreatePC = (peerId: string, socket: Socket) => {
     if (pcsRef.current[peerId]) return pcsRef.current[peerId];
     const pc = new RTCPeerConnection({
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+      ],
     });
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((track) => {
@@ -647,20 +651,37 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             .filter((p) => p.id !== socketRef.current?.id)
             .map((peer) => {
               const stream = remoteStreams[peer.id];
+              const hasVideo = !!stream?.getVideoTracks().some((t) => t.readyState === 'live');
               return (
                 <div
                   key={peer.id}
                   className="relative bg-[#1E293B] border border-slate-700/80 rounded-2xl aspect-video flex flex-col items-center justify-center overflow-hidden"
                 >
-                  {stream ? (
+                  {stream && (
+                    <audio
+                      autoPlay
+                      playsInline
+                      ref={(el) => {
+                        if (el && el.srcObject !== stream) {
+                          el.srcObject = stream;
+                          el.play().catch(() => {});
+                        }
+                      }}
+                    />
+                  )}
+                  {hasVideo && stream ? (
                     <video
                       autoPlay
                       playsInline
+                      muted
                       onLoadedMetadata={(e) => {
                         (e.currentTarget as HTMLVideoElement).play().catch(() => {});
                       }}
                       ref={(el) => {
-                        if (el && el.srcObject !== stream) el.srcObject = stream;
+                        if (el && el.srcObject !== stream) {
+                          el.srcObject = stream;
+                          el.play().catch(() => {});
+                        }
                       }}
                       className="w-full h-full object-cover"
                     />
