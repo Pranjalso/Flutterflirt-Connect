@@ -59,6 +59,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const screenStreamRef = useRef<MediaStream | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const pcsRef = useRef<Record<string, RTCPeerConnection>>({});
+  const pendingIceRef = useRef<Record<string, RTCIceCandidateInit[]>>({});
 
   // Keep local <video> srcObject synced whenever stage/camOn/screenOn/presenterId changes
   useEffect(() => {
@@ -204,13 +205,23 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     const pc = getOrCreatePC(fromId, socket);
     if (signal.sdp) {
       await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+      const queued = pendingIceRef.current[fromId] || [];
+      delete pendingIceRef.current[fromId];
+      for (const cand of queued) {
+        await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      }
       if (signal.sdp.type === 'offer') {
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         socket.emit('meet.signal', { targetId: fromId, signal: { sdp: pc.localDescription } });
       }
     } else if (signal.candidate) {
-      await pc.addIceCandidate(new RTCIceCandidate(signal.candidate)).catch(() => {});
+      if (pc.remoteDescription) {
+        await pc.addIceCandidate(new RTCIceCandidate(signal.candidate)).catch(() => {});
+      } else {
+        if (!pendingIceRef.current[fromId]) pendingIceRef.current[fromId] = [];
+        pendingIceRef.current[fromId].push(signal.candidate);
+      }
     }
   };
 
@@ -496,7 +507,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
 
       {/* Host Admit / Decline Waiting Room Requests */}
       {isHost && joinRequests.length > 0 && (
-        <div className="fixed top-16 right-4 z-50 flex flex-col gap-2 max-w-xs w-full">
+        <div className="fixed top-16 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full">
           {joinRequests.map((req) => (
             <div
               key={req.requestId}
