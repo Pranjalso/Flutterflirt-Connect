@@ -79,7 +79,9 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const [displayName, setDisplayName] = useState(
     savedSession?.name || defaultName || (isHost ? 'Host' : '')
   );
-  const [stage, setStage] = useState<'prejoin' | 'waiting' | 'in_call' | 'declined' | 'error'>('prejoin');
+  const [stage, setStage] = useState<'prejoin' | 'waiting' | 'in_call' | 'declined' | 'error'>(
+    savedSession ? 'in_call' : 'prejoin'
+  );
   const [errorMsg, setErrorMsg] = useState('');
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(false);
