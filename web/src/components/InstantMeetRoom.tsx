@@ -55,8 +55,32 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
 
   const socketRef = useRef<Socket | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const pcsRef = useRef<Record<string, RTCPeerConnection>>({});
+
+  // Keep local <video> srcObject synced whenever stage/camOn/screenOn/presenterId changes
+  useEffect(() => {
+    const el = localVideoRef.current;
+    if (!el) return;
+    const targetStream = screenOn ? screenStreamRef.current : localStreamRef.current;
+    if (targetStream && el.srcObject !== targetStream) {
+      el.srcObject = targetStream;
+      el.play().catch(() => {});
+    }
+  }, [stage, camOn, screenOn, presenterId]);
+
+  // Prevent accidental mobile Back button from leaving the meeting
+  useEffect(() => {
+    if (stage !== 'in_call') return;
+    sessionStorage.setItem('ff_meet_session', JSON.stringify({ roomId, name: displayName, isHost }));
+    window.history.pushState({ inMeet: true, roomId }, '', `/?meet=${roomId}`);
+    const onPopState = () => {
+      window.history.pushState({ inMeet: true, roomId }, '', `/?meet=${roomId}`);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [stage, roomId, displayName, isHost]);
 
   const meetLink = `${window.location.origin}/?meet=${roomId}`;
 
@@ -256,18 +280,27 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
 
   const toggleScreenShare = async () => {
     if (screenOn) {
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = null;
       setScreenOn(false);
       setPresenterId((prev) => (prev === socketRef.current?.id ? null : prev));
       socketRef.current?.emit('meet.screen_share', { roomId, sharing: false });
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = localStreamRef.current;
+      }
       return;
     }
     try {
       const scr = await navigator.mediaDevices.getDisplayMedia({ video: true });
       const track = scr.getVideoTracks()[0];
+      screenStreamRef.current = scr;
       setScreenOn(true);
       setPresenterId(socketRef.current?.id || null);
       socketRef.current?.emit('meet.screen_share', { roomId, sharing: true });
-      if (localVideoRef.current) localVideoRef.current.srcObject = scr;
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = scr;
+        localVideoRef.current.play().catch(() => {});
+      }
       for (const [peerId, pc] of Object.entries(pcsRef.current)) {
         pc.addTrack(track, scr);
         if (socketRef.current) {
@@ -275,9 +308,13 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         }
       }
       track.onended = () => {
+        screenStreamRef.current = null;
         setScreenOn(false);
         setPresenterId((prev) => (prev === socketRef.current?.id ? null : prev));
         socketRef.current?.emit('meet.screen_share', { roomId, sharing: false });
+        if (localVideoRef.current) {
+          localVideoRef.current.srcObject = localStreamRef.current;
+        }
       };
     } catch {
       setScreenOn(false);
@@ -635,6 +672,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         </button>
         <button
           onClick={() => {
+            sessionStorage.removeItem('ff_meet_session');
             socketRef.current?.emit('meet.leave', { roomId });
             onExit();
           }}
