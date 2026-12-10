@@ -438,7 +438,24 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     );
   }
 
-  const hasPresenter = screenOn || lkPeers.some((p) => p.isScreenShare);
+  const remoteList =
+    lkPeers.length > 0
+      ? lkPeers
+      : peers
+          .filter((p) => p.id !== socketRef.current?.id)
+          .map((p) => ({
+            identity: p.id,
+            name: p.name,
+            videoTrack: null,
+            audioTrack: null,
+            isScreenShare: false,
+          }));
+  const activePresenter = screenOn
+    ? { type: 'local' as const }
+    : remoteList.find((p) => p.isScreenShare)
+    ? { type: 'remote' as const, peer: remoteList.find((p) => p.isScreenShare)! }
+    : null;
+  const hasPresenter = !!activePresenter;
   const participantCount = Math.max(peers.length, 1 + lkPeers.length);
 
   return (
@@ -496,12 +513,104 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         </div>
       )}
 
-      {/* Video Grid */}
+      {/* Video Grid / Google Meet Stage + Filmstrip */}
+      {hasPresenter && activePresenter ? (
+        <main className="flex-1 p-4 flex flex-col lg:flex-row gap-4 min-h-0 overflow-hidden">
+          {/* Main Single Presentation Stage */}
+          <div className="flex-1 min-h-[240px] relative bg-black border border-slate-700/80 rounded-2xl flex items-center justify-center overflow-hidden">
+            {activePresenter.type === 'local' ? (
+              <video ref={screenVideoRef} autoPlay muted playsInline className="w-full h-full object-contain" />
+            ) : (
+              <>
+                {activePresenter.peer.audioTrack && (
+                  <audio
+                    autoPlay
+                    playsInline
+                    ref={(el) => {
+                      if (el && activePresenter.peer.audioTrack) activePresenter.peer.audioTrack.attach(el);
+                    }}
+                  />
+                )}
+                {activePresenter.peer.videoTrack && (
+                  <video
+                    autoPlay
+                    playsInline
+                    muted
+                    ref={(el) => {
+                      if (el && activePresenter.peer.videoTrack) activePresenter.peer.videoTrack.attach(el);
+                    }}
+                    className="w-full h-full object-contain"
+                  />
+                )}
+              </>
+            )}
+            <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/70 rounded-lg text-xs font-medium">
+              {activePresenter.type === 'local'
+                ? `${displayName} (You) are presenting`
+                : `${activePresenter.peer.name} is presenting`}
+            </span>
+          </div>
+
+          {/* Right Filmstrip */}
+          <div className="lg:w-64 flex lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto flex-shrink-0">
+            {activePresenter.type !== 'local' && (
+              <div className="w-44 lg:w-full aspect-video relative bg-[#1E293B] border border-slate-700/80 rounded-2xl flex flex-col items-center justify-center overflow-hidden flex-shrink-0">
+                {camOn ? (
+                  <video ref={localVideoRef} autoPlay muted playsInline className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center text-lg font-bold">
+                    {(displayName || 'Y')[0].toUpperCase()}
+                  </div>
+                )}
+                <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-black/60 rounded-md text-[11px] font-medium flex items-center gap-1">
+                  {!camOn && <VideoOff className="w-3 h-3 text-rose-400" />}
+                  <span>{displayName} (You)</span>
+                </span>
+              </div>
+            )}
+            {remoteList
+              .filter((p) => activePresenter.type !== 'remote' || p.identity !== activePresenter.peer.identity)
+              .map((peer) => (
+                <div
+                  key={peer.identity}
+                  className="w-44 lg:w-full aspect-video relative bg-[#1E293B] border border-slate-700/80 rounded-2xl flex flex-col items-center justify-center overflow-hidden flex-shrink-0"
+                >
+                  {peer.audioTrack && (
+                    <audio
+                      autoPlay
+                      playsInline
+                      ref={(el) => {
+                        if (el && peer.audioTrack) peer.audioTrack.attach(el);
+                      }}
+                    />
+                  )}
+                  {peer.videoTrack ? (
+                    <video
+                      autoPlay
+                      playsInline
+                      muted
+                      ref={(el) => {
+                        if (el && peer.videoTrack) peer.videoTrack.attach(el);
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-emerald-600 flex items-center justify-center text-lg font-bold">
+                      {(peer.name || 'G')[0].toUpperCase()}
+                    </div>
+                  )}
+                  <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-black/60 rounded-md text-[11px] font-medium flex items-center gap-1">
+                    {!peer.videoTrack && <VideoOff className="w-3 h-3 text-rose-400" />}
+                    <span>{peer.name}</span>
+                  </span>
+                </div>
+              ))}
+          </div>
+        </main>
+      ) : (
       <main
         className={`flex-1 p-4 overflow-y-auto grid gap-4 min-h-0 ${
-          hasPresenter
-            ? 'grid-cols-1 lg:grid-cols-4'
-            : participantCount <= 1
+          participantCount <= 1
             ? 'grid-cols-1 max-w-3xl mx-auto w-full'
             : participantCount === 2
             ? 'grid-cols-1 sm:grid-cols-2'
@@ -587,6 +696,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           </div>
         ))}
       </main>
+      )}
 
       {/* Bottom Controls */}
       <footer className="h-20 border-t border-slate-800 px-4 flex items-center justify-center gap-3 flex-shrink-0">
