@@ -244,6 +244,15 @@ export function createRealtime(http: HttpServer) {
       });
     });
 
+    socket.on('huddle.screen_share', (p: { channel_id?: string; sharing?: boolean }) => {
+      if (!p?.channel_id) return;
+      io.to(`channel:${p.channel_id}`).emit('huddle.screen_share', {
+        channel_id: p.channel_id,
+        userId,
+        sharing: !!p.sharing,
+      });
+    });
+
     socket.on('disconnect', async () => {
       if (await socketDisconnected(userId, socket.id)) broadcastPresence('offline');
     });

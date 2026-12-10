@@ -36,6 +36,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
+  const [presenterId, setPresenterId] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [floatingReactions, setFloatingReactions] = useState<Array<{ id: number; emoji: string }>>([]);
   const [showReactions, setShowReactions] = useState(false);
@@ -281,6 +282,8 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
       screenStreamRef.current?.getTracks().forEach((t) => t.stop());
       screenStreamRef.current = null;
       setScreenOn(false);
+      setPresenterId((prev) => (prev === currentUser?.id ? null : prev));
+      socket?.emit('huddle.screen_share', { channel_id: channel.id, sharing: false });
       const camTrack = camOn ? camStreamRef.current?.getVideoTracks()[0] || null : null;
       await broadcastVideoTrack(camTrack, camStreamRef.current);
     } else {
@@ -288,10 +291,14 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         screenStreamRef.current = stream;
         setScreenOn(true);
+        setPresenterId(currentUser?.id || null);
+        socket?.emit('huddle.screen_share', { channel_id: channel.id, sharing: true });
         setExpanded(true);
         const screenTrack = stream.getVideoTracks()[0];
         screenTrack.onended = async () => {
           setScreenOn(false);
+          setPresenterId((prev) => (prev === currentUser?.id ? null : prev));
+          socket?.emit('huddle.screen_share', { channel_id: channel.id, sharing: false });
           screenStreamRef.current = null;
           const camTrack = camOn ? camStreamRef.current?.getVideoTracks()[0] || null : null;
           await broadcastVideoTrack(camTrack, camStreamRef.current);
