@@ -406,7 +406,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
           </div>
 
           {/* Video / Screen Stage (Google Meet Grid) */}
-          <div className={`relative min-h-[20rem] max-h-[28rem] overflow-y-auto bg-[#0F172A] p-6 grid gap-4 items-center justify-items-center ${remotePeers.length > 0 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+          <div className={`relative overflow-y-auto bg-[#0F172A] p-6 grid gap-4 items-center justify-items-center ${isFullscreen ? 'flex-1 min-h-0' : 'min-h-[20rem] max-h-[28rem]'} ${remotePeers.length > 0 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
             {/* Floating Reactions */}
             <div className="absolute top-4 right-6 flex gap-2 pointer-events-none z-10">
               {floatingReactions.map((r) => (
