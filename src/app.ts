@@ -75,6 +75,31 @@ export function createApp() {
   api.use(collaborationRoutes);
   api.use(adminRoutes);
 
+  // Public guest-friendly LiveKit token (mounted before /api/v1 auth middlewares)
+  app.post('/api/v1/meet/:roomId/token', async (req, res, next) => {
+    try {
+      const apiKey = process.env.LIVEKIT_API_KEY;
+      const apiSecret = process.env.LIVEKIT_API_SECRET;
+      const url = process.env.LIVEKIT_URL;
+      if (!apiKey || !apiSecret || !url) {
+        return res.status(503).json({ error: 'LiveKit is not configured on server' });
+      }
+      const name = String(req.body?.name || 'Guest').slice(0, 60);
+      const identity = String(req.body?.identity || `guest-${Math.random().toString(36).slice(2, 10)}`);
+      const at = new AccessToken(apiKey, apiSecret, { identity, name, ttl: '6h' });
+      at.addGrant({
+        roomJoin: true,
+        room: `meet-${req.params.roomId}`,
+        canPublish: true,
+        canSubscribe: true,
+      });
+      const token = await at.toJwt();
+      res.json({ token, url });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1', fileRoutes);
   app.use('/api/v1', api);
