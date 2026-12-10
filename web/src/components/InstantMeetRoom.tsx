@@ -65,7 +65,20 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   defaultName = '',
   onExit,
 }) => {
-  const [displayName, setDisplayName] = useState(defaultName || (isHost ? 'Host' : ''));
+  const savedSession = (() => {
+    try {
+      const raw = sessionStorage.getItem('ff_meet_session');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed?.roomId === roomId ? parsed : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const [displayName, setDisplayName] = useState(
+    savedSession?.name || defaultName || (isHost ? 'Host' : '')
+  );
   const [stage, setStage] = useState<'prejoin' | 'waiting' | 'in_call' | 'declined' | 'error'>('prejoin');
   const [errorMsg, setErrorMsg] = useState('');
   const [micOn, setMicOn] = useState(true);
@@ -141,9 +154,13 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       setPeers((prev) => prev.filter((p) => p.id !== data.peerId));
     });
 
-    if (autoJoin) {
+    if (autoJoin || savedSession) {
       socket.on('connect', () => {
-        socket.emit('meet.request_join', { roomId, name: displayName || 'Member' });
+        if (savedSession?.isHost) {
+          socket.emit('meet.create', { roomId, name: savedSession.name || 'Host' });
+        } else {
+          socket.emit('meet.request_join', { roomId, name: savedSession?.name || displayName || 'Member' });
+        }
       });
     }
 
@@ -499,8 +516,19 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           </span>
         </div>
 
-        {/* Remote Tiles (LiveKit SFU) */}
-        {lkPeers.map((peer) => (
+        {/* Remote Tiles (LiveKit SFU, with Socket.IO peers fallback) */}
+        {(lkPeers.length > 0
+          ? lkPeers
+          : peers
+              .filter((p) => p.id !== socketRef.current?.id)
+              .map((p) => ({
+                identity: p.id,
+                name: p.name,
+                videoTrack: null,
+                audioTrack: null,
+                isScreenShare: false,
+              }))
+        ).map((peer) => (
           <div
             key={peer.identity}
             className={`relative bg-[#1E293B] border border-slate-700/80 rounded-2xl min-h-[220px] flex flex-col items-center justify-center overflow-hidden ${
