@@ -124,6 +124,7 @@ export const App: React.FC = () => {
     const seg = (n: number) =>
       Array.from({ length: n }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
     const roomId = `${seg(3)}-${seg(4)}-${seg(3)}`;
+    window.history.replaceState({}, '', `/meet/${roomId}`);
     setInstantMeetRoom({ roomId, isHost: true });
   };
 
