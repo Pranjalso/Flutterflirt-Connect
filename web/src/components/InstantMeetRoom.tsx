@@ -108,6 +108,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const [chatOpen, setChatOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [activeSpeakers, setActiveSpeakers] = useState<Record<string, boolean>>({});
   const [captionsOn, setCaptionsOn] = useState(false);
   const [targetLang, setTargetLang] = useState('English');
   const [showLangMenu, setShowLangMenu] = useState(false);
@@ -277,6 +278,13 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     room.on(RoomEvent.TrackUnsubscribed, syncLkPeers);
     room.on(RoomEvent.TrackPublished, syncLkPeers);
     room.on(RoomEvent.TrackUnpublished, syncLkPeers);
+    room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      const map: Record<string, boolean> = {};
+      speakers.forEach((p) => {
+        map[p.identity] = true;
+      });
+      setActiveSpeakers(map);
+    });
     room.on(RoomEvent.DataReceived, (payload, participant) => {
       try {
         const msg = JSON.parse(new TextDecoder().decode(payload));
