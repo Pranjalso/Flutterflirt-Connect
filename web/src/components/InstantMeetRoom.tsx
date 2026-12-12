@@ -318,6 +318,12 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             },
           ]);
           setUnreadChat((c) => c + 1);
+        } else if (msg.type === 'mute') {
+          const myId = room.localParticipant.identity;
+          if ((msg.targetId === 'all' || msg.targetId === myId) && !isHost && !savedSession?.isHost) {
+            room.localParticipant.setMicrophoneEnabled(false).catch(() => {});
+            setMicOn(false);
+          }
         } else if (msg.type === 'caption' && msg.text) {
           const sender = msg.name || participant?.name || 'Guest';
           fetch(`${API_BASE}/meet/translate`, {
@@ -469,6 +475,12 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
 
   const handleBlockUser = (targetId: string) => {
     socketRef.current?.emit('meet.block_user', { roomId, targetId });
+  };
+
+  const handleMuteParticipant = (targetId: string | 'all') => {
+    if (!roomRef.current) return;
+    const data = new TextEncoder().encode(JSON.stringify({ type: 'mute', targetId }));
+    roomRef.current.localParticipant.publishData(data, { reliable: true }).catch(() => {});
   };
 
   const toggleMic = async () => {
@@ -1242,12 +1254,23 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         <aside className="fixed inset-y-0 right-0 z-[95] w-full sm:w-80 bg-[#292a2d] border-l border-slate-700/80 flex flex-col shadow-2xl">
           <div className="h-14 px-4 border-b border-slate-700/80 flex items-center justify-between">
             <span className="font-semibold text-sm">People ({participantCount})</span>
-            <button
-              onClick={() => setPeopleOpen(false)}
-              className="p-1.5 rounded-full hover:bg-white/10 text-slate-300 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              {(isHost || savedSession?.isHost) && remoteList.length > 0 && (
+                <button
+                  onClick={() => handleMuteParticipant('all')}
+                  className="px-2.5 py-1 rounded-full bg-[#3c4043] hover:bg-[#4a4e52] text-[11px] font-medium text-slate-200 cursor-pointer"
+                  title="Mute all participants"
+                >
+                  Mute all
+                </button>
+              )}
+              <button
+                onClick={() => setPeopleOpen(false)}
+                className="p-1.5 rounded-full hover:bg-white/10 text-slate-300 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {/* Local User */}
@@ -1284,13 +1307,22 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                   {raisedHands[peer.identity] && <Hand className="w-3.5 h-3.5 text-amber-400" />}
                   {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-slate-400" />}
                   {(isHost || savedSession?.isHost) && (
-                    <button
-                      onClick={() => handleBlockUser(peer.identity)}
-                      title="Remove & block from meeting"
-                      className="p-1 rounded-full hover:bg-rose-600 text-slate-300 hover:text-white cursor-pointer"
-                    >
-                      <UserX className="w-3.5 h-3.5" />
-                    </button>
+                    <>
+                      <button
+                        onClick={() => handleMuteParticipant(peer.identity)}
+                        title="Mute participant"
+                        className="p-1 rounded-full hover:bg-amber-500/20 text-slate-300 hover:text-amber-400 cursor-pointer"
+                      >
+                        <MicOff className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => handleBlockUser(peer.identity)}
+                        title="Remove & block from meeting"
+                        className="p-1 rounded-full hover:bg-rose-600 text-slate-300 hover:text-white cursor-pointer"
+                      >
+                        <UserX className="w-3.5 h-3.5" />
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
