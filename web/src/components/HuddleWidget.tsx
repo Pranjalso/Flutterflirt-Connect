@@ -331,6 +331,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
 
   const presenterPeer = remotePeers.find((p) => p.isScreenShare);
   const hasPresenter = screenOn || !!presenterPeer || !!pinnedId;
+  const raisedCount = (handRaised ? 1 : 0) + Object.values(raisedHands).filter(Boolean).length;
 
   if (expanded) {
     return (
@@ -359,6 +360,18 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
               >
                 <Users className="w-3 h-3" /> {1 + remotePeers.length} in meeting
               </button>
+              {raisedCount > 0 && (
+                <button
+                  onClick={() => {
+                    setPeopleOpen(true);
+                    setChatOpen(false);
+                  }}
+                  className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-semibold flex items-center gap-1 cursor-pointer shadow"
+                  title="Raised hands"
+                >
+                  <Hand className="w-3 h-3" /> {raisedCount}
+                </button>
+              )}
             </div>
             <div className="flex items-center gap-1.5">
               <button

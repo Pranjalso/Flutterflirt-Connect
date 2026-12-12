@@ -686,6 +686,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
     : null;
   const hasPresenter = !!activePresenter;
   const participantCount = Math.max(peers.length, 1 + lkPeers.length);
+  const raisedCount = (handRaised ? 1 : 0) + Object.values(raisedHands).filter(Boolean).length;
 
   return (
     <div className="fixed inset-0 h-[100dvh] w-screen bg-[#202124] text-white flex flex-col overflow-hidden">
@@ -706,6 +707,18 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           >
             <Users className="w-3 h-3" /> {participantCount}
           </button>
+          {raisedCount > 0 && (
+            <button
+              onClick={() => {
+                setPeopleOpen(true);
+                setChatOpen(false);
+              }}
+              className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-semibold flex items-center gap-1 flex-shrink-0 cursor-pointer shadow"
+              title="Raised hands"
+            >
+              <Hand className="w-3 h-3" /> {raisedCount}
+            </button>
+          )}
         </div>
         <button
           onClick={copyLink}
