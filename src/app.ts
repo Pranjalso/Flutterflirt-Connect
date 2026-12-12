@@ -135,6 +135,48 @@ export function createApp() {
     }
   });
 
+  // Public AI Meeting Summary for Google Meet-style Instant Meetings
+  app.post('/api/v1/meet/summary', async (req, res) => {
+    try {
+      const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
+      const participants = Array.isArray(req.body?.participants) ? req.body.participants : [];
+      const transcript = messages
+        .map((m: any) => `[${m.time || ''}] ${m.sender || 'Guest'}: ${m.text || ''}`)
+        .join('\n');
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey || !transcript.trim()) {
+        return res.json({
+          summary: `Participants (${participants.length}): ${participants.join(', ') || 'Host'}\n\nMessages (${messages.length}):\n${transcript || 'No chat messages recorded.'}`,
+        });
+      }
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `Summarize this meeting concisely with bullet points (Participants, Key Points, Action Items):\nParticipants: ${participants.join(', ')}\n\nChat Transcript:\n${transcript}`,
+                  },
+                ],
+              },
+            ],
+          }),
+        }
+      );
+      const data: any = await r.json();
+      const summary =
+        data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
+        `Participants: ${participants.join(', ')}\n\n${transcript}`;
+      res.json({ summary });
+    } catch {
+      res.json({ summary: 'Meeting ended.' });
+    }
+  });
+
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1', fileRoutes);
   app.use('/api/v1', api);
