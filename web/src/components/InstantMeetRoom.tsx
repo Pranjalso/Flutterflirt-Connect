@@ -761,10 +761,18 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       {/* Video Grid / Google Meet Stage + Filmstrip */}
       {hasPresenter && activePresenter ? (
         <main className="flex-1 p-4 flex flex-col lg:flex-row gap-4 min-h-0 overflow-hidden">
-          {/* Main Single Presentation Stage */}
-          <div className="flex-1 min-h-[240px] relative bg-black border border-slate-700/80 rounded-2xl flex items-center justify-center overflow-hidden">
+          {/* Main Single Presentation / Pinned Stage */}
+          <div className="flex-1 min-h-[240px] relative bg-[#292a2d] border border-slate-700/80 rounded-2xl flex items-center justify-center overflow-hidden">
             {activePresenter.type === 'local' ? (
-              <video ref={screenVideoRef} autoPlay muted playsInline className="w-full h-full object-contain" />
+              screenOn ? (
+                <video ref={screenVideoRef} autoPlay muted playsInline className="w-full h-full object-contain bg-black" />
+              ) : camOn ? (
+                <video ref={localVideoRef} autoPlay muted playsInline className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-24 h-24 rounded-full bg-indigo-600 flex items-center justify-center text-3xl font-bold">
+                  {(displayName || 'Y')[0].toUpperCase()}
+                </div>
+              )
             ) : (
               <>
                 {activePresenter.peer.audioTrack && (
@@ -776,7 +784,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                     }}
                   />
                 )}
-                {activePresenter.peer.videoTrack && (
+                {activePresenter.peer.videoTrack ? (
                   <video
                     autoPlay
                     playsInline
@@ -784,16 +792,33 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                     ref={(el) => {
                       if (el && activePresenter.peer.videoTrack) activePresenter.peer.videoTrack.attach(el);
                     }}
-                    className="w-full h-full object-contain"
+                    className={`w-full h-full ${activePresenter.peer.isScreenShare ? 'object-contain bg-black' : 'object-cover'}`}
                   />
+                ) : (
+                  <div className="w-24 h-24 rounded-full bg-emerald-600 flex items-center justify-center text-3xl font-bold">
+                    {(activePresenter.peer.name || 'G')[0].toUpperCase()}
+                  </div>
                 )}
               </>
             )}
             <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/70 rounded-lg text-xs font-medium">
               {activePresenter.type === 'local'
-                ? `${displayName} (You) are presenting`
-                : `${activePresenter.peer.name} is presenting`}
+                ? screenOn
+                  ? `${displayName} (You) are presenting`
+                  : `${displayName} (You)`
+                : activePresenter.peer.isScreenShare
+                ? `${activePresenter.peer.name} is presenting`
+                : activePresenter.peer.name}
             </span>
+            {pinnedId && (
+              <button
+                onClick={() => setPinnedId(null)}
+                title="Unpin"
+                className="absolute top-3 right-3 p-2 rounded-full bg-black/60 hover:bg-[#8ab4f8] hover:text-[#202124] text-white cursor-pointer transition-colors"
+              >
+                <PinOff className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
           {/* Right Filmstrip */}
