@@ -420,13 +420,13 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
 
           {/* Video / Screen Stage (Google Meet Grid) */}
           <div
-            className={`relative overflow-y-auto bg-[#0F172A] p-4 grid gap-4 items-stretch justify-items-stretch ${
+            className={`relative overflow-y-auto bg-[#0F172A] p-2.5 sm:p-4 grid gap-2.5 sm:gap-4 items-stretch justify-items-stretch ${
               isFullscreen ? 'flex-1 min-h-0' : 'min-h-[24rem] max-h-[75vh]'
             } ${
               hasPresenter
                 ? 'grid-cols-1 lg:grid-cols-4'
                 : remotePeers.length > 0
-                ? 'grid-cols-1 sm:grid-cols-2'
+                ? 'grid-cols-2'
                 : 'grid-cols-1'
             }`}
           >

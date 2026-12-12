@@ -914,12 +914,12 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         </main>
       ) : (
       <main
-        className={`flex-1 p-4 overflow-y-auto grid gap-4 min-h-0 ${
+        className={`flex-1 p-2.5 sm:p-4 overflow-y-auto grid gap-2.5 sm:gap-4 min-h-0 ${
           participantCount <= 1
             ? 'grid-cols-1 max-w-3xl mx-auto w-full'
-            : participantCount === 2
-            ? 'grid-cols-1 sm:grid-cols-2'
-            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+            : participantCount <= 4
+            ? 'grid-cols-2'
+            : 'grid-cols-2 lg:grid-cols-3'
         }`}
       >
         {/* Local Tile */}
