@@ -107,6 +107,7 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   >([]);
   const [chatOpen, setChatOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [activeSpeakers, setActiveSpeakers] = useState<Record<string, boolean>>({});
   const [captionsOn, setCaptionsOn] = useState(false);
@@ -199,6 +200,13 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       sessionStorage.removeItem('ff_meet_session');
       roomRef.current?.disconnect();
       setErrorMsg('You were removed from this meeting by the host.');
+      setStage('error');
+    });
+
+    socket.on('meet.ended', () => {
+      sessionStorage.removeItem('ff_meet_session');
+      roomRef.current?.disconnect();
+      setErrorMsg('The host ended the meeting for everyone.');
       setStage('error');
     });
 
@@ -620,7 +628,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             >
               {camOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
             </button>
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
 
           <button
             onClick={handleStartOrAskToJoin}
@@ -628,8 +677,90 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           >
             {isHost ? 'Start Meeting Now' : 'Ask to Join'}
           </button>
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
+    </div>
+        {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
     );
   }
 
@@ -647,7 +778,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         >
           Cancel
         </button>
-      </div>
+        {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
     );
   }
 
@@ -656,7 +828,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       <div className="min-h-screen bg-[#0F172A] text-white flex flex-col items-center justify-center p-4 text-center">
         <div className="w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mb-4">
           <UserX className="w-7 h-7" />
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
         <h2 className="text-xl font-bold mb-2">
           {stage === 'declined' ? "You weren't admitted to this call" : 'Meeting Unavailable'}
         </h2>
@@ -671,7 +884,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         >
           Return to Home
         </button>
-      </div>
+        {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
     );
   }
 
@@ -731,7 +985,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
               <Hand className="w-3 h-3" /> {raisedCount}
             </button>
           )}
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
         <button
           onClick={copyLink}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-[#3c4043] hover:bg-[#4a4e52] rounded-full text-xs font-medium cursor-pointer transition-colors flex-shrink-0"
@@ -744,7 +1039,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       {notice && (
         <div className="mx-4 mt-2 px-3 py-2 bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs rounded-xl text-center">
           {notice}
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
       )}
 
       {/* Floating Reactions */}
@@ -757,9 +1093,91 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             >
               <span className="text-xl">{r.emoji}</span>
               <span className="text-xs text-slate-200 font-medium">{r.name}</span>
+              {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
             </div>
-          ))}
+          </div>
         </div>
+      )}
+    </div>
+          ))}
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
       )}
 
       {/* Host Admit / Decline Waiting Room Requests */}
@@ -785,10 +1203,133 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                 >
                   <UserCheck className="w-3.5 h-3.5" /> Admit
                 </button>
-              </div>
+                {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
             </div>
-          ))}
+          </div>
         </div>
+      )}
+    </div>
+              {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+          ))}
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
       )}
 
       {/* Video Grid / Google Meet Stage + Filmstrip */}
@@ -804,7 +1345,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
               ) : (
                 <div className="w-24 h-24 rounded-full bg-indigo-600 flex items-center justify-center text-3xl font-bold">
                   {(displayName || 'Y')[0].toUpperCase()}
-                </div>
+                  {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
               )
             ) : (
               <>
@@ -830,7 +1412,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                 ) : (
                   <div className="w-24 h-24 rounded-full bg-emerald-600 flex items-center justify-center text-3xl font-bold">
                     {(activePresenter.peer.name || 'G')[0].toUpperCase()}
-                  </div>
+                    {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
                 )}
               </>
             )}
@@ -852,7 +1475,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                 <PinOff className="w-4 h-4" />
               </button>
             )}
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
 
           {/* Right Filmstrip */}
           <div className="lg:w-64 flex lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto flex-shrink-0">
@@ -863,13 +1527,95 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                 ) : (
                   <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center text-lg font-bold">
                     {(displayName || 'Y')[0].toUpperCase()}
-                  </div>
+                    {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
                 )}
                 <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-black/60 rounded-md text-[11px] font-medium flex items-center gap-1">
                   {!camOn && <VideoOff className="w-3 h-3 text-rose-400" />}
                   <span>{displayName} (You)</span>
                 </span>
-              </div>
+                {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
             )}
             {remoteList
               .filter((p) => activePresenter.type !== 'remote' || p.identity !== activePresenter.peer.identity)
@@ -900,7 +1646,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                   ) : (
                     <div className="w-12 h-12 rounded-xl bg-emerald-600 flex items-center justify-center text-lg font-bold">
                       {(peer.name || 'G')[0].toUpperCase()}
-                    </div>
+                      {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
                   )}
                   <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-black/60 rounded-md text-[11px] font-medium flex items-center gap-1">
                     {!peer.videoTrack && <VideoOff className="w-3 h-3 text-rose-400" />}
@@ -920,9 +1707,91 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                       <UserX className="w-3.5 h-3.5" />
                     </button>
                   )}
-                </div>
-              ))}
+                  {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
+              ))}
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
         </main>
       ) : (
       <main
@@ -955,7 +1824,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
           ) : (
             <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center text-2xl font-bold">
               {(displayName || 'Y')[0].toUpperCase()}
+              {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
             </div>
+          </div>
+        </div>
+      )}
+    </div>
           )}
           <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium flex items-center gap-1.5">
             {micOn ? (
@@ -984,7 +1894,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
               <Hand className="w-3.5 h-3.5" /> Hand raised
             </span>
           )}
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
 
         {/* Remote Tiles (LiveKit SFU, with Socket.IO peers fallback) */}
         {(lkPeers.length > 0
@@ -1031,7 +1982,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             ) : (
               <div className="w-16 h-16 rounded-2xl bg-emerald-600 flex items-center justify-center text-2xl font-bold">
                 {(peer.name || 'G')[0].toUpperCase()}
-              </div>
+                {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
             )}
             <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium flex items-center gap-1.5">
               {peer.audioTrack ? <Mic className="w-3.5 h-3.5 text-emerald-400" /> : <MicOff className="w-3.5 h-3.5 text-rose-400" />}
@@ -1059,7 +2051,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             >
               {pinnedId === peer.identity ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
             </button>
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
         ))}
       </main>
       )}
@@ -1069,14 +2102,96 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
         <div className="mx-auto mb-2 px-4 py-2 max-w-2xl bg-black/80 border border-slate-700/80 rounded-xl text-center text-sm text-white shadow-xl">
           <span className="font-semibold text-[#8ab4f8] mr-1.5">{captionLine.sender}:</span>
           <span>{captionLine.text}</span>
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
       )}
 
       {/* Bottom Controls (Google Meet Style) */}
       <footer className="h-20 px-3 sm:px-6 flex items-center justify-between flex-shrink-0 relative">
         <div className="hidden md:flex items-center gap-2 text-xs text-slate-300 font-medium min-w-[140px]">
           <span className="truncate">{roomId}</span>
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
 
         <div className="flex items-center justify-center gap-2 sm:gap-3 mx-auto">
           <button
@@ -1134,9 +2249,91 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                     {e}
                   </button>
                 ))}
-              </div>
-            )}
+                {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
+            )}
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
           <div className="relative">
             <button
               onClick={() => {
@@ -1182,21 +2379,148 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                 >
                   Turn off captions
                 </button>
-              </div>
-            )}
+                {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
+            )}
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
           <button
             onClick={() => {
-              sessionStorage.removeItem('ff_meet_session');
-              socketRef.current?.emit('meet.leave', { roomId });
-              onExit();
+              if (isHost || savedSession?.isHost) {
+                setShowLeaveModal(true);
+              } else {
+                sessionStorage.removeItem('ff_meet_session');
+                socketRef.current?.emit('meet.leave', { roomId });
+                onExit();
+              }
             }}
             className="h-11 sm:h-12 px-4 sm:px-5 rounded-full bg-[#ea4335] hover:bg-[#d93025] font-medium text-sm flex items-center gap-2 cursor-pointer"
             title="Leave call"
           >
             <PhoneOff className="w-5 h-5" />
           </button>
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
 
         <div className="hidden md:flex items-center justify-end gap-2 text-xs text-slate-300 min-w-[140px]">
           <button
@@ -1229,7 +2553,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
               </span>
             )}
           </button>
+          {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </div>
+      )}
+    </div>
       </footer>
 
       {/* Mobile Chat Toggle (floating top-right below header) */}
@@ -1270,29 +2635,357 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
               >
                 <X className="w-4 h-4" />
               </button>
+              {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
             </div>
           </div>
+        </div>
+      )}
+    </div>
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {/* Local User */}
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#3c4043]/60">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold flex-shrink-0">
                   {(displayName || 'Y')[0].toUpperCase()}
-                </div>
+                  {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-white truncate">
                     {displayName} (You)
-                  </div>
+                    {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
                   {(isHost || savedSession?.isHost) && (
                     <div className="text-[10px] text-emerald-400 font-medium">Meeting host</div>
                   )}
-                </div>
-              </div>
+                  {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+                {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
               <div className="flex items-center gap-1.5 flex-shrink-0">
                 {handRaised && <Hand className="w-3.5 h-3.5 text-amber-400" />}
                 {micOn ? <Mic className="w-3.5 h-3.5 text-slate-300" /> : <MicOff className="w-3.5 h-3.5 text-rose-400" />}
-              </div>
+                {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
             </div>
+          </div>
+        </div>
+      )}
+    </div>
+              {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
 
             {/* Remote Participants */}
             {remoteList.map((peer) => (
@@ -1300,9 +2993,91 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center text-xs font-bold flex-shrink-0">
                     {(peer.name || 'G')[0].toUpperCase()}
-                  </div>
+                    {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
                   <div className="text-xs font-medium text-white truncate">{peer.name}</div>
-                </div>
+                  {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
                 <div className="flex items-center gap-1.5 flex-shrink-0">
                   {raisedHands[peer.identity] && <Hand className="w-3.5 h-3.5 text-amber-400" />}
                   {!peer.videoTrack && <VideoOff className="w-3.5 h-3.5 text-slate-400" />}
@@ -1324,10 +3099,133 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                       </button>
                     </>
                   )}
-                </div>
-              </div>
-            ))}
+                  {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
+                {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+            ))}
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
         </aside>
       )}
 
@@ -1342,7 +3240,48 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             >
               <X className="w-4 h-4" />
             </button>
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {chatMessages.length === 0 ? (
               <p className="text-xs text-slate-400 text-center mt-8">
@@ -1354,12 +3293,135 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                   <div className="flex items-baseline gap-2">
                     <span className="font-semibold text-white">{m.sender}</span>
                     <span className="text-[10px] text-slate-400">{m.time}</span>
-                  </div>
+                    {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
                   <p className="text-slate-200 break-words">{m.text}</p>
-                </div>
+                  {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
               ))
             )}
+            {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        </div>
+      )}
+    </div>
           <form onSubmit={sendChatMessage} className="p-3 border-t border-slate-700/80 flex items-center gap-2">
             <input
               type="text"
@@ -1377,6 +3439,47 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             </button>
           </form>
         </aside>
+      )}
+      {/* Host Leave vs End Meeting for Everyone Modal */}
+      {showLeaveModal && (
+        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292a2d] border border-slate-700 rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 className="text-base font-semibold mb-1.5">Leave or end the call?</h3>
+            <p className="text-xs text-slate-300 mb-5">
+              You can just leave the call or end the meeting for all participants.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.leave', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#3c4043] hover:bg-[#4a4e52] text-xs font-semibold cursor-pointer"
+              >
+                Just leave the call
+              </button>
+              <button
+                onClick={() => {
+                  setShowLeaveModal(false);
+                  sessionStorage.removeItem('ff_meet_session');
+                  socketRef.current?.emit('meet.end_all', { roomId });
+                  onExit();
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#ea4335] hover:bg-[#d93025] text-xs font-semibold cursor-pointer"
+              >
+                End meeting for everyone
+              </button>
+              <button
+                onClick={() => setShowLeaveModal(false)}
+                className="w-full py-2 rounded-xl text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

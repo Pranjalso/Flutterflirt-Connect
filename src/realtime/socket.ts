@@ -194,6 +194,13 @@ export function createRealtime(http: HttpServer) {
       io.to(`meet:${payload.roomId}`).emit('meet.peer_left', { peerId: payload.targetId });
     });
 
+    socket.on('meet.end_all', (payload: { roomId: string }) => {
+      const room = meetRooms.get(payload?.roomId);
+      if (!room || room.hostSocketId !== socket.id) return;
+      io.to(`meet:${payload.roomId}`).emit('meet.ended', { roomId: payload.roomId });
+      meetRooms.delete(payload.roomId);
+    });
+
     socket.on('meet.leave', (payload: { roomId: string }) => {
       const room = meetRooms.get(payload?.roomId);
       if (!room) return;
