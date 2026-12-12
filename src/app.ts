@@ -100,6 +100,41 @@ export function createApp() {
     }
   });
 
+  // Public live caption translation for Google Meet-style Instant Meetings
+  app.post('/api/v1/meet/translate', async (req, res) => {
+    try {
+      const text = String(req.body?.text || '').trim();
+      const targetLang = String(req.body?.targetLang || 'English').trim();
+      if (!text) return res.json({ translated: '' });
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) return res.json({ translated: text });
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `Translate the following spoken caption to ${targetLang}. Return ONLY the translated text without quotes or explanation:\n${text}`,
+                  },
+                ],
+              },
+            ],
+          }),
+        }
+      );
+      const data: any = await r.json();
+      const translated =
+        data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || text;
+      res.json({ translated });
+    } catch {
+      res.json({ translated: String(req.body?.text || '') });
+    }
+  });
+
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1', fileRoutes);
   app.use('/api/v1', api);

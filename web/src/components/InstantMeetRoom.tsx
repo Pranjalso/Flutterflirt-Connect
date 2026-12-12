@@ -29,6 +29,7 @@ import {
   X,
   Pin,
   PinOff,
+  Captions,
 } from 'lucide-react';
 
 const API_BASE =
@@ -107,6 +108,10 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
   const [chatOpen, setChatOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [captionsOn, setCaptionsOn] = useState(false);
+  const [targetLang, setTargetLang] = useState('English');
+  const [showLangMenu, setShowLangMenu] = useState(false);
+  const [captionLine, setCaptionLine] = useState<{ sender: string; text: string } | null>(null);
   const [unreadChat, setUnreadChat] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<
@@ -305,6 +310,20 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             },
           ]);
           setUnreadChat((c) => c + 1);
+        } else if (msg.type === 'caption' && msg.text) {
+          const sender = msg.name || participant?.name || 'Guest';
+          fetch(`${API_BASE}/meet/translate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: msg.text, targetLang }),
+          })
+            .then((r) => r.json())
+            .then((d) => {
+              setCaptionLine({ sender, text: d?.translated || msg.text });
+            })
+            .catch(() => {
+              setCaptionLine({ sender, text: msg.text });
+            });
         }
       } catch {
         // ignore malformed data
@@ -374,6 +393,53 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       };
     }
   }, [stage, camOn, screenOn]);
+
+  // Web Speech API live captions & translation
+  useEffect(() => {
+    if (!captionsOn || stage !== 'in_call') return;
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setNotice('Live captions are not supported in this browser.');
+      setTimeout(() => setNotice(null), 3500);
+      setCaptionsOn(false);
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.onresult = (ev: any) => {
+      const last = ev.results[ev.results.length - 1];
+      const text = last?.[0]?.transcript?.trim();
+      if (!text) return;
+      fetch(`${API_BASE}/meet/translate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, targetLang }),
+      })
+        .then((r) => r.json())
+        .then((d) => setCaptionLine({ sender: `${displayName || 'You'} (You)`, text: d?.translated || text }))
+        .catch(() => setCaptionLine({ sender: `${displayName || 'You'} (You)`, text }));
+      if (roomRef.current) {
+        const data = new TextEncoder().encode(
+          JSON.stringify({ type: 'caption', text, name: displayName || 'Guest' })
+        );
+        roomRef.current.localParticipant.publishData(data, { reliable: true }).catch(() => {});
+      }
+    };
+    rec.onerror = () => {};
+    try {
+      rec.start();
+    } catch {
+      // ignore
+    }
+    return () => {
+      try {
+        rec.stop();
+      } catch {
+        // ignore
+      }
+    };
+  }, [captionsOn, stage, targetLang, displayName]);
 
   const handleStartOrAskToJoin = () => {
     const name = displayName.trim() || (isHost ? 'Host' : 'Guest');
@@ -926,6 +992,14 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       </main>
       )}
 
+      {/* Google Meet Live Captions / Translation Bar */}
+      {captionsOn && captionLine && (
+        <div className="mx-auto mb-2 px-4 py-2 max-w-2xl bg-black/80 border border-slate-700/80 rounded-xl text-center text-sm text-white shadow-xl">
+          <span className="font-semibold text-[#8ab4f8] mr-1.5">{captionLine.sender}:</span>
+          <span>{captionLine.text}</span>
+        </div>
+      )}
+
       {/* Bottom Controls (Google Meet Style) */}
       <footer className="h-20 px-3 sm:px-6 flex items-center justify-between flex-shrink-0 relative">
         <div className="hidden md:flex items-center gap-2 text-xs text-slate-300 font-medium min-w-[140px]">
@@ -988,6 +1062,54 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
                     {e}
                   </button>
                 ))}
+              </div>
+            )}
+          </div>
+          <div className="relative">
+            <button
+              onClick={() => {
+                if (!captionsOn) {
+                  setCaptionsOn(true);
+                  setShowLangMenu(true);
+                } else {
+                  setShowLangMenu((v) => !v);
+                }
+              }}
+              className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
+                captionsOn ? 'bg-[#8ab4f8] text-[#202124]' : 'bg-[#3c4043] hover:bg-[#4a4e52] text-white'
+              }`}
+              title="Live Captions & Translation"
+            >
+              <Captions className="w-5 h-5" />
+            </button>
+            {showLangMenu && (
+              <div className="absolute bottom-14 left-1/2 -translate-x-1/2 bg-[#2d2e30] border border-slate-700 rounded-2xl p-2 w-40 shadow-2xl z-50 space-y-1">
+                <div className="text-[10px] font-semibold text-slate-400 px-2 py-0.5 uppercase">Translate to</div>
+                {['English', 'Hindi', 'Spanish', 'French', 'German', 'Japanese'].map((lang) => (
+                  <button
+                    key={lang}
+                    onClick={() => {
+                      setTargetLang(lang);
+                      setCaptionsOn(true);
+                      setShowLangMenu(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs cursor-pointer ${
+                      targetLang === lang && captionsOn ? 'bg-[#8ab4f8] text-[#202124] font-semibold' : 'text-slate-200 hover:bg-white/10'
+                    }`}
+                  >
+                    {lang}
+                  </button>
+                ))}
+                <button
+                  onClick={() => {
+                    setCaptionsOn(false);
+                    setCaptionLine(null);
+                    setShowLangMenu(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-white/10 cursor-pointer border-t border-slate-700 mt-1 pt-1.5"
+                >
+                  Turn off captions
+                </button>
               </div>
             )}
           </div>
