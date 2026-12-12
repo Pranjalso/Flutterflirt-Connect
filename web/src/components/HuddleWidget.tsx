@@ -70,6 +70,7 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
   const [chatOpen, setChatOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [activeSpeakers, setActiveSpeakers] = useState<Record<string, boolean>>({});
   const [unreadChat, setUnreadChat] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [chatMessages, setChatMessages] = useState<
@@ -168,6 +169,13 @@ export const HuddleWidget: React.FC<HuddleWidgetProps> = ({
     room.on(RoomEvent.TrackUnsubscribed, syncParticipants);
     room.on(RoomEvent.TrackPublished, syncParticipants);
     room.on(RoomEvent.TrackUnpublished, syncParticipants);
+    room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      const map: Record<string, boolean> = {};
+      speakers.forEach((p) => {
+        map[p.identity] = true;
+      });
+      setActiveSpeakers(map);
+    });
     room.on(RoomEvent.DataReceived, (payload, participant) => {
       try {
         const msg = JSON.parse(new TextDecoder().decode(payload));
