@@ -924,12 +924,16 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
       >
         {/* Local Tile */}
         <div
-          className={`relative bg-[#1E293B] border border-slate-700/80 rounded-2xl flex flex-col items-center justify-center overflow-hidden ${
+          className={`relative bg-[#1E293B] rounded-2xl flex flex-col items-center justify-center overflow-hidden transition-all ${
+            activeSpeakers[roomRef.current?.localParticipant?.identity || '']
+              ? 'border-2 border-[#8ab4f8] ring-2 ring-[#8ab4f8]/40'
+              : 'border border-slate-700/80'
+          } ${
             screenOn
               ? 'min-h-[220px] lg:col-span-3 lg:order-first bg-black'
               : hasPresenter
               ? 'aspect-video self-center max-h-48'
-              : 'min-h-[220px]'
+              : 'min-h-[160px] sm:min-h-[220px]'
           }`}
         >
           {screenOn ? (
@@ -942,7 +946,17 @@ export const InstantMeetRoom: React.FC<InstantMeetRoomProps> = ({
             </div>
           )}
           <span className="absolute bottom-3 left-3 px-2.5 py-1 bg-black/60 rounded-lg text-xs font-medium flex items-center gap-1.5">
-            {micOn ? <Mic className="w-3.5 h-3.5 text-emerald-400" /> : <MicOff className="w-3.5 h-3.5 text-rose-400" />}
+            {micOn ? (
+              <Mic
+                className={`w-3.5 h-3.5 ${
+                  activeSpeakers[roomRef.current?.localParticipant?.identity || '']
+                    ? 'text-[#8ab4f8] animate-pulse'
+                    : 'text-emerald-400'
+                }`}
+              />
+            ) : (
+              <MicOff className="w-3.5 h-3.5 text-rose-400" />
+            )}
             {!camOn && !screenOn && <VideoOff className="w-3.5 h-3.5 text-rose-400" />}
             <span>{displayName} (You)</span>
           </span>
